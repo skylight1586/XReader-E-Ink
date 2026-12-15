@@ -641,6 +641,15 @@
                     <button onclick="Reader.prevChapter()" class="text-xs font-bold px-2 py-1 rounded-lg border border-current/25" title="Chương trước">⏮</button>
                     <input type="range" id="page-scrubber" min="0" max="0" value="0" class="flex-1 accent-neutral-800">
                     <button onclick="Reader.nextChapter()" class="text-xs font-bold px-2 py-1 rounded-lg border border-current/25" title="Chương sau">⏭</button>
+                </div>
+                <div class="grid grid-cols-4 gap-2 text-[11px] font-semibold">
+                    <button onclick="App.openModal('modal-toc')" class="py-2 rounded-xl border border-current/25 hover:bg-black/5">Mục lục</button>
+                    <button onclick="App.openModal('modal-appearance')" class="py-2 rounded-xl border border-current/25 hover:bg-black/5">Aa Giao diện</button>
+                    <button onclick="App.openModal('modal-notes')" class="py-2 rounded-xl border border-current/25 hover:bg-black/5">Ghi chú</button>
+                    <button onclick="Reader.toggleTapZoneGuide()" class="py-2 rounded-xl border border-current/25 hover:bg-black/5">Vùng chạm</button>
+                </div>
+            </div>
+
             <footer class="px-3 py-2 border-t flex items-center justify-between gap-2 text-[11px] muted-text page-panel select-none z-20">
                 <button onclick="Reader.closeBook()" class="px-2.5 py-1 rounded-lg border border-current/35 text-current font-bold flex items-center gap-1 hover:bg-black/5 shrink-0" title="Quay lại Trang chủ">
                     <span>← Trang chủ</span>
@@ -3074,7 +3083,7 @@
                                     <button onclick="event.stopPropagation(); App.openBookMeta('${book.id}')" class="p-1 rounded-lg opacity-70 hover:opacity-100 hover:bg-black/10 transition" title="Xếp kệ & đổi thể loại">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6z"/></svg>
                                     </button>
-                                    <button onclick="event.stopPropagation(); App.promptDeleteBook('${book.id}')" class="p-1 rounded-lg opacity-60 hover:opacity-100 hover:bg-black/10 transition" title="Xóa sách khỏi kệ">
+                                    <button type="button" onclick="event.stopPropagation(); App.promptDeleteBook('${book.id}')" class="p-1.5 rounded-lg opacity-75 hover:opacity-100 hover:bg-black/10 transition" title="Xóa sách khỏi kệ" aria-label="Xóa sách khỏi kệ">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
                                     </button>
                                 </div>
@@ -3214,54 +3223,6 @@
                 this.renderShelfManagerList();
                 this.renderLibrary();
                 this.showToast(`Đã xóa kệ "${name}"`);
-            },
-
-            renderLibrary() {
-                const grid = document.getElementById('book-grid');
-                if (!grid) return;
-
-                const filtered = State.books.filter(b => State.libraryFilter === 'all' || b.type === State.libraryFilter);
-
-                if (filtered.length === 0) {
-                    grid.innerHTML = `
-                        <div class="col-span-2 text-center py-10 px-4 rounded-2xl border border-dashed space-y-3" style="border-color: var(--border-color);">
-                            <p class="text-xs muted-text">Chưa có cuốn sách nào trong mục này.</p>
-                            <div class="flex items-center justify-center gap-2">
-                                <button onclick="App.triggerImport()" class="px-3 py-1.5 rounded-xl border border-current text-xs font-semibold">Nhập sách mới</button>
-                                ${State.books.length === 0 ? '<button onclick="App.restoreSampleBooks()" class="px-3 py-1.5 rounded-xl border border-current/40 text-xs font-semibold">Nạp lại sách mẫu</button>' : ''}
-                            </div>
-                        </div>
-                    `;
-                    return;
-                }
-
-                grid.innerHTML = filtered.map(book => `
-                    <div onclick="Reader.openBook('${book.id}')" class="group cursor-pointer rounded-2xl border p-3 flex flex-col justify-between transition hover:opacity-90 active:scale-[0.98] page-panel shadow-sm">
-                        <div class="aspect-[3/4] rounded-xl border mb-2.5 p-3 flex flex-col justify-between relative overflow-hidden surface-panel">
-                            <div class="flex items-center justify-between gap-1">
-                                <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border border-current/40">${book.format}</span>
-                                <div class="flex items-center gap-1">
-                                    ${book.type === 'manga' ? '<span class="text-[10px] font-bold">MANGA</span>' : ''}
-                                    <button onclick="event.stopPropagation(); App.promptDeleteBook('${book.id}')" class="p-1 rounded-lg opacity-60 hover:opacity-100 hover:bg-black/10 transition" title="Xóa sách khỏi kệ">
-                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
-                                    </button>
-                                </div>
-                            </div>
-                            <div class="my-auto py-2">
-                                <h3 class="font-serif font-bold text-sm leading-snug line-clamp-4">${this.escapeHtml(book.title)}</h3>
-                                <div class="w-8 h-[1.5px] bg-current my-2 opacity-40"></div>
-                                <p class="text-[11px] muted-text line-clamp-2">${this.escapeHtml(book.author)}</p>
-                            </div>
-                            <div class="w-full h-1.5 rounded-full bg-black/10 overflow-hidden">
-                                <div class="h-full bg-current transition-all" style="width: ${book.progress?.percent || 0}%"></div>
-                            </div>
-                        </div>
-                        <div class="flex items-center justify-between text-[11px] muted-text px-0.5">
-                            <span>${book.progress?.percent > 0 ? `Đã đọc ${book.progress.percent}%` : 'Mới'}</span>
-                            <span class="font-semibold">${book.chapters.length} chương</span>
-                        </div>
-                    </div>
-                `).join('');
             },
 
             promptDeleteBook(bookId) {
