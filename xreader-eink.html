@@ -617,22 +617,30 @@
 
             <div id="tts-bar" class="hidden absolute bottom-9 left-3 right-3 z-40 p-3 rounded-2xl border shadow-xl surface-panel space-y-2">
                 <div class="flex items-center justify-between gap-2 text-xs">
-                    <span id="tts-status-text" class="font-bold truncate">Đang đọc...</span>
-                    <button onclick="TTS.stop()" class="px-2 py-0.5 rounded-lg border border-current/30 font-semibold">Dừng</button>
+                    <div class="min-w-0 flex items-center gap-1.5">
+                        <span id="tts-engine-badge" class="px-1.5 py-0.5 rounded-md border border-current/40 text-[10px] font-bold shrink-0">Tự nhiên</span>
+                        <span id="tts-status-text" class="font-bold truncate">Đang đọc...</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="App.openModal('modal-tts-settings')" class="px-2 py-0.5 rounded-lg border border-current/35 font-semibold hover:bg-black/5" title="Chọn giọng đọc chân thật">⚙ Giọng</button>
+                        <button onclick="TTS.stop()" class="px-2 py-0.5 rounded-lg border border-current/30 font-semibold">Dừng</button>
+                    </div>
                 </div>
                 <div class="flex items-center justify-between gap-2 text-xs">
                     <button onclick="TTS.prevSentence()" class="px-2.5 py-1 rounded-xl border border-current/30">⏮</button>
                     <button onclick="TTS.togglePause()" id="tts-play-btn" class="flex-1 py-1 rounded-xl border border-current font-bold">Tạm dừng</button>
                     <button onclick="TTS.nextSentence()" class="px-2.5 py-1 rounded-xl border border-current/30">⏭</button>
-                    <select onchange="TTS.setRate(this.value)" class="rounded-xl border px-2 py-1 text-xs page-panel">
+                    <select id="tts-rate-select" onchange="TTS.setRate(this.value)" class="rounded-xl border px-2 py-1 text-xs page-panel">
                         <option value="0.8">0.8x</option>
+                        <option value="0.9">0.9x</option>
                         <option value="1" selected>1.0x</option>
-                        <option value="1.25">1.25x</option>
+                        <option value="1.15">1.15x</option>
+                        <option value="1.3">1.3x</option>
                         <option value="1.5">1.5x</option>
                     </select>
                 </div>
                 <select id="tts-voice-select" onchange="TTS.setVoice(this.value)" class="w-full rounded-xl border px-2 py-1 text-[11px] page-panel">
-                    <option value="">Tự động nhận diện giọng đọc</option>
+                    <option value="">Tự động chọn giọng Việt chân thật nhất</option>
                 </select>
             </div>
 
@@ -988,6 +996,100 @@
             </div>
         </div>
 
+        <!-- Modal Cài đặt Giọng Đọc Tiếng Việt Chân Thật -->
+        <div id="modal-tts-settings" class="modal-backdrop hidden absolute inset-0 z-[60] bg-black/50 flex items-end justify-center">
+            <div class="w-full max-h-[88%] rounded-t-3xl border-t p-5 overflow-y-auto custom-scroll surface-panel space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="font-bold text-base">Giọng Đọc Tiếng Việt Chân Thật</h2>
+                        <p class="text-[11px] muted-text">Tối ưu ngữ điệu tự nhiên như sách nói (Audiobook)</p>
+                    </div>
+                    <button onclick="App.closeModal('modal-tts-settings')" class="px-3 py-1 rounded-xl border border-current/30 text-xs font-semibold">Xong</button>
+                </div>
+
+                <!-- Chọn động cơ đọc -->
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold uppercase tracking-wider muted-text block">Nguồn giọng đọc</label>
+                    <div class="grid grid-cols-2 gap-2 text-xs font-semibold">
+                        <button onclick="TTS.setEngine('device')" data-engine="device" class="tts-engine-btn p-2.5 rounded-xl border-2 text-left page-panel">
+                            <div>🎙️ Thiết bị (Neural)</div>
+                            <div class="text-[10px] font-normal muted-text mt-0.5">Miễn phí 100% • Offline</div>
+                        </button>
+                        <button onclick="TTS.setEngine('openai')" data-engine="openai" class="tts-engine-btn p-2.5 rounded-xl border-2 text-left page-panel">
+                            <div>✨ OpenAI AI Voice</div>
+                            <div class="text-[10px] font-normal muted-text mt-0.5">Siêu chân thật • Mượt mà</div>
+                        </button>
+                        <button onclick="TTS.setEngine('elevenlabs')" data-engine="elevenlabs" class="tts-engine-btn p-2.5 rounded-xl border-2 text-left page-panel">
+                            <div>🎧 ElevenLabs AI</div>
+                            <div class="text-[10px] font-normal muted-text mt-0.5">Giọng cảm xúc đỉnh cao</div>
+                        </button>
+                        <button onclick="TTS.setEngine('fpt')" data-engine="fpt" class="tts-engine-btn p-2.5 rounded-xl border-2 text-left page-panel">
+                            <div>🇻🇳 FPT.AI 3 Miền</div>
+                            <div class="text-[10px] font-normal muted-text mt-0.5">Ban Mai, Lê Minh, Lan Nhi</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tùy chọn cho giọng thiết bị -->
+                <div id="tts-panel-device" class="space-y-3 p-3.5 rounded-2xl border page-panel">
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold block">Chọn giọng Tiếng Việt trên máy</label>
+                        <select id="tts-modal-device-voice" onchange="TTS.setVoice(this.value)" class="w-full rounded-xl border px-2.5 py-2 text-xs surface-panel focus:outline-none"></select>
+                    </div>
+                    <div class="flex items-center justify-between gap-3">
+                        <span class="text-xs font-semibold w-28">Độ ấm (<span id="val-tts-pitch">1.0</span>)</span>
+                        <input type="range" id="ctrl-tts-pitch" min="0.8" max="1.2" step="0.05" value="1" class="flex-1 accent-neutral-800" oninput="TTS.setPitch(this.value)">
+                    </div>
+                    <label class="flex items-center justify-between text-xs cursor-pointer">
+                        <span class="font-semibold">Tự động ngắt nghỉ tự nhiên theo dấu câu</span>
+                        <input type="checkbox" id="ctrl-tts-pause" checked onchange="TTS.setNaturalPause(this.checked)" class="w-4 h-4 accent-neutral-800">
+                    </label>
+                    <div class="p-2.5 rounded-xl border text-[11px] leading-relaxed surface-panel muted-text">
+                        <strong class="text-current">💡 Mẹo có giọng đọc miễn phí siêu thật:</strong><br>
+                        • <strong>Trên máy tính/Android:</strong> Mở bằng trình duyệt <strong>Microsoft Edge</strong> sẽ có sẵn giọng <em>Microsoft Hoài My (Natural)</em> &amp; <em>Nam Minh (Natural)</em> cực kỳ tự nhiên.<br>
+                        • <strong>Trên iPhone/iPad:</strong> Vào <em>Cài đặt → Trợ năng → Nội dung được đọc → Giọng nói → Tiếng Việt</em> và tải gói <strong>Linh (Nâng cao / Cao cấp)</strong>.
+                    </div>
+                </div>
+
+                <!-- Tùy chọn cho giọng AI Cloud -->
+                <div id="tts-panel-cloud" class="hidden space-y-3 p-3.5 rounded-2xl border page-panel">
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold block" id="tts-cloud-voice-label">Chọn giọng đọc AI</label>
+                        <select id="tts-cloud-voice-select" onchange="TTS.setCloudVoice(this.value)" class="w-full rounded-xl border px-2.5 py-2 text-xs surface-panel focus:outline-none"></select>
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-xs font-bold block" id="tts-cloud-key-label">API Key cá nhân (chỉ lưu trên máy bạn)</label>
+                        <input type="password" id="tts-cloud-api-key" oninput="TTS.setApiKey(this.value)" placeholder="Dán API Key vào đây..." class="w-full rounded-xl border px-3 py-2 text-xs surface-panel focus:outline-none">
+                    </div>
+                    <div id="tts-eleven-voice-wrap" class="hidden space-y-1">
+                        <label class="text-xs font-bold block">ElevenLabs Voice ID (tùy chọn)</label>
+                        <input type="text" id="tts-eleven-voice-id" oninput="TTS.setElevenVoiceId(this.value)" placeholder="Mặc định: 21m00Tcm4TlvDq8ikWAM (Rachel)" class="w-full rounded-xl border px-3 py-1.5 text-xs surface-panel focus:outline-none">
+                    </div>
+                    <p class="text-[11px] muted-text leading-relaxed" id="tts-cloud-hint">
+                        Ứng dụng tự động đệm trước câu tiếp theo để đọc liền mạch không bị ngắt quãng.
+                    </p>
+                </div>
+
+                <!-- Tốc độ & Nghe thử -->
+                <div class="flex items-center justify-between gap-3 pt-1">
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="font-semibold">Tốc độ:</span>
+                        <select id="tts-modal-rate" onchange="TTS.setRate(this.value)" class="rounded-xl border px-2.5 py-1.5 text-xs page-panel">
+                            <option value="0.8">0.8x (Chậm rãi)</option>
+                            <option value="0.9">0.9x (Êm ái)</option>
+                            <option value="1" selected>1.0x (Chuẩn)</option>
+                            <option value="1.15">1.15x (Nhanh nhẹ)</option>
+                            <option value="1.3">1.3x (Nhanh)</option>
+                            <option value="1.5">1.5x (Rất nhanh)</option>
+                        </select>
+                    </div>
+                    <button onclick="TTS.testVoice()" class="px-4 py-2 rounded-xl border border-current text-xs font-bold hover:opacity-80 transition">
+                        🔊 Nghe thử giọng
+                    </button>
+                </div>
+            </div>
+        </div>
+
     </div>
 
     <script>
@@ -1283,77 +1385,16 @@
             textAlign: 'justify',
             refreshMode: 'every1',
             grayscale: true,
-            onscreenControls: false
-        };
-
-        const DEFAULT_STATS = {
-            todayMinutes: 14,
-            totalPagesRead: 42,
-            wpm: 220,
-            weeklyMinutes: [18, 25, 12, 34, 28, 45, 14]
-        };
-
-        const State = {
-            books: [],
-            shelves: [...DEFAULT_SHELVES],
-            settings: { ...DEFAULT_SETTINGS },
-            stats: { ...DEFAULT_STATS },
-            currentBookId: null,
-            libraryFilter: 'all',
-            activeShelf: 'all',
-            activeGenre: 'all',
-            searchQuery: '',
-            pagesTurnedSinceRefresh: 0,
-            pageStartTime: Date.now()
-        };
-
-        const Storage = {
-            KEY_BOOKS: 'xreader_books_v1',
-            KEY_SHELVES: 'xreader_shelves_v1',
-            KEY_SETTINGS: 'xreader_settings_v1',
-            KEY_STATS: 'xreader_stats_v1',
-
-            load() {
-                try {
-                    const savedBooks = localStorage.getItem(this.KEY_BOOKS);
-                    State.books = savedBooks ? JSON.parse(savedBooks) : JSON.parse(JSON.stringify(SAMPLE_BOOKS));
-
-                    // Chuẩn hóa trường thể loại & kệ sách cho dữ liệu cũ đã lưu trước đó
-                    State.books.forEach(b => {
-                        if (!b.genre) b.genre = b.type === 'manga' ? 'Truyện tranh' : (b.format === 'PDF' || b.format === 'DOCX' ? 'Tài liệu học tập' : 'Chưa phân loại');
-                        if (!b.shelf) b.shelf = (b.progress?.percent > 0 && b.progress?.percent < 100) ? 'Đang đọc' : 'Đọc sau';
-                        if (typeof b.favorite !== 'boolean') b.favorite = false;
-                    });
-
-                    const savedShelves = localStorage.getItem(this.KEY_SHELVES);
-                    State.shelves = savedShelves ? JSON.parse(savedShelves) : [...DEFAULT_SHELVES];
-
-                    const savedSettings = localStorage.getItem(this.KEY_SETTINGS);
-                    State.settings = savedSettings ? { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) } : { ...DEFAULT_SETTINGS };
-
-                    const savedStats = localStorage.getItem(this.KEY_STATS);
-                    State.stats = savedStats ? { ...DEFAULT_STATS, ...JSON.parse(savedStats) } : { ...DEFAULT_STATS };
-                } catch (err) {
-                    console.warn('Không thể tải localStorage, dùng dữ liệu mặc định:', err);
-                    State.books = JSON.parse(JSON.stringify(SAMPLE_BOOKS));
-                    State.shelves = [...DEFAULT_SHELVES];
-                }
-            },
-
-            saveBooks() {
-                try { localStorage.setItem(this.KEY_BOOKS, JSON.stringify(State.books)); } catch (e) {}
-            },
-
-            saveShelves() {
-                try { localStorage.setItem(this.KEY_SHELVES, JSON.stringify(State.shelves)); } catch (e) {}
-            },
-
-            saveSettings() {
-                try { localStorage.setItem(this.KEY_SETTINGS, JSON.stringify(State.settings)); } catch (e) {}
-            },
-
-            saveStats() {
-                try { localStorage.setItem(this.KEY_STATS, JSON.stringify(State.stats)); } catch (e) {}
+            onscreenControls: false,
+            tts: {
+                engine: 'device',
+                voiceURI: '',
+                rate: 1.0,
+                pitch: 0.98,
+                naturalPause: true,
+                cloudVoice: 'nova',
+                apiKey: '',
+                elevenVoiceId: '21m00Tcm4TlvDq8ikWAM'
             }
         };
 
@@ -1436,16 +1477,16 @@
                 State.currentBookId = bookId;
                 const book = this.getCurrentBook();
                 if (!book) return;
-
-                if (!book.shelf || book.shelf === 'Đọc sau') {
-                    book.shelf = 'Đang đọc';
-                    Storage.saveBooks();
-                }
-
-                // Hỗ trợ nút Back của điện thoại/trình duyệt để quay về Trang chủ
-                try {
-                    if (!window.history.state || window.history.state.xreaderView !== 'reader') {
-                        window.history.pushState({ xreaderView: 'reader', bookId }, '');
+                    const savedSettings = localStorage.getItem(this.KEY_SETTINGS);
+                    if (savedSettings) {
+                        const parsed = JSON.parse(savedSettings);
+                        State.settings = {
+                            ...DEFAULT_SETTINGS,
+                            ...parsed,
+                            tts: { ...DEFAULT_SETTINGS.tts, ...(parsed.tts || {}) }
+                        };
+                    } else {
+                        State.settings = { ...DEFAULT_SETTINGS, tts: { ...DEFAULT_SETTINGS.tts } };
                     }
                 } catch (e) {}
 
@@ -2034,31 +2075,299 @@
             sentences: [],
             currentIndex: 0,
             rate: 1.0,
+            pitch: 0.98,
+            naturalPause: true,
+            engine: 'device',
             selectedVoiceURI: '',
+            cloudVoice: 'nova',
+            apiKey: '',
+            elevenVoiceId: '21m00Tcm4TlvDq8ikWAM',
+            currentAudio: null,
+            audioCache: new Map(),
+            pauseTimer: null,
+
+            CLOUD_VOICES: {
+                openai: [
+                    { id: 'nova', label: 'Nova — Nữ ấm áp, tự nhiên (Khuyên dùng)' },
+                    { id: 'shimmer', label: 'Shimmer — Nữ dịu dàng, kể chuyện' },
+                    { id: 'onyx', label: 'Onyx — Nam trầm ấm, đọc sách' },
+                    { id: 'alloy', label: 'Alloy — Trung tính, rõ ràng' },
+                    { id: 'echo', label: 'Echo — Nam nhẹ nhàng' }
+                ],
+                elevenlabs: [
+                    { id: '21m00Tcm4TlvDq8ikWAM', label: 'Rachel — Nữ truyền cảm (Multilingual v2)' },
+                    { id: 'EXAVITQu4vr4xnSDxMaL', label: 'Bella — Nữ êm dịu, đọc truyện' },
+                    { id: 'ErXwobaYiN019PkySvjV', label: 'Antoni — Nam ấm áp, rõ nét' },
+                    { id: 'pNInz6obpgDQGcFmaJgB', label: 'Adam — Nam trầm, dẫn chuyện' }
+                ],
+                fpt: [
+                    { id: 'banmai', label: 'Ban Mai — Nữ miền Bắc (Chuẩn sách nói)' },
+                    { id: 'leminh', label: 'Lê Minh — Nam miền Bắc (Trầm ấm)' },
+                    { id: 'thuminh', label: 'Thu Minh — Nữ miền Bắc (Truyền cảm)' },
+                    { id: 'myan', label: 'Mỹ An — Nữ miền Trung (Ngọt ngào)' },
+                    { id: 'lannhi', label: 'Lan Nhi — Nữ miền Nam (Dịu dàng)' },
+                    { id: 'giahuy', label: 'Gia Huy — Nam miền Nam (Tự nhiên)' }
+                ]
+            },
+
+            syncFromSettings() {
+                const t = State.settings.tts || DEFAULT_SETTINGS.tts;
+                this.engine = t.engine || 'device';
+                this.selectedVoiceURI = t.voiceURI || '';
+                this.rate = parseFloat(t.rate) || 1.0;
+                this.pitch = parseFloat(t.pitch) || 0.98;
+                this.naturalPause = t.naturalPause !== false;
+                this.cloudVoice = t.cloudVoice || 'nova';
+                this.apiKey = t.apiKey || '';
+                this.elevenVoiceId = t.elevenVoiceId || '21m00Tcm4TlvDq8ikWAM';
+                this.renderSettingsUI();
+            },
+
+            saveTtsSettings() {
+                State.settings.tts = {
+                    engine: this.engine,
+                    voiceURI: this.selectedVoiceURI,
+                    rate: this.rate,
+                    pitch: this.pitch,
+                    naturalPause: this.naturalPause,
+                    cloudVoice: this.cloudVoice,
+                    apiKey: this.apiKey,
+                    elevenVoiceId: this.elevenVoiceId
+                };
+                Storage.saveSettings();
+            },
+
+            scoreVietnameseVoice(v) {
+                const name = (v.name || '').toLowerCase();
+                const lang = (v.lang || '').toLowerCase();
+                let score = 0;
+
+                if (lang.startsWith('vi')) score += 100;
+                else if (lang.startsWith('en')) score += 20;
+
+                // Ưu tiên cực cao các giọng AI / Neural / Natural / Enhanced chất lượng như người thật
+                if (name.includes('natural') || name.includes('neural')) score += 80;
+                if (name.includes('hoaimy') || name.includes('namminh')) score += 65;
+                if (name.includes('premium') || name.includes('enhanced') || name.includes('nâng cao')) score += 60;
+                if (name.includes('linh') && lang.startsWith('vi')) score += 45;
+                if (name.includes('google') && lang.startsWith('vi')) score += 40;
+                if (name.includes('online')) score += 25;
+                if (name.includes('compact') || name.includes('espeak')) score -= 30;
+
+                return score;
+            },
+
+            formatVoiceLabel(v) {
+                const name = (v.name || '').toLowerCase();
+                const isHighQuality = name.includes('natural') || name.includes('neural') || name.includes('premium') || name.includes('enhanced') || name.includes('hoaimy') || name.includes('namminh');
+                const tag = isHighQuality ? '★ Tự nhiên — ' : '';
+                return `${tag}${v.name} (${v.lang})`;
+            },
 
             initVoices() {
+                this.syncFromSettings();
                 if (!('speechSynthesis' in window)) return;
+
                 const populate = () => {
                     const voices = window.speechSynthesis.getVoices();
-                    const sel = document.getElementById('tts-voice-select');
-                    if (!sel || voices.length === 0) return;
+                    if (voices.length === 0) return;
 
-                    const sorted = [...voices].sort((a, b) => {
-                        const aPref = a.lang.startsWith('vi') ? 0 : (a.lang.startsWith('en') ? 1 : 2);
-                        const bPref = b.lang.startsWith('vi') ? 0 : (b.lang.startsWith('en') ? 1 : 2);
-                        return aPref - bPref;
-                    });
+                    const sorted = [...voices].sort((a, b) => this.scoreVietnameseVoice(b) - this.scoreVietnameseVoice(a));
+                    const optionsHtml = '<option value="">★ Tự động chọn giọng Tiếng Việt chân thật nhất</option>' +
+                        sorted.slice(0, 35).map(v => `<option value="${App.escapeHtml(v.voiceURI)}">${App.escapeHtml(this.formatVoiceLabel(v))}</option>`).join('');
 
-                    sel.innerHTML = '<option value="">Tự động nhận diện</option>' +
-                        sorted.slice(0, 25).map(v => `<option value="${v.voiceURI}">${v.name} (${v.lang})</option>`).join('');
+                    const barSel = document.getElementById('tts-voice-select');
+                    const modalSel = document.getElementById('tts-modal-device-voice');
+                    if (barSel) {
+                        barSel.innerHTML = optionsHtml;
+                        barSel.value = this.selectedVoiceURI;
+                    }
+                    if (modalSel) {
+                        modalSel.innerHTML = optionsHtml;
+                        modalSel.value = this.selectedVoiceURI;
+                    }
                 };
                 populate();
                 window.speechSynthesis.onvoiceschanged = populate;
             },
 
-            startFromCurrentPage() {
+            renderSettingsUI() {
+                document.querySelectorAll('.tts-engine-btn').forEach(btn => {
+                    const active = btn.dataset.engine === this.engine;
+                    btn.style.borderColor = active ? '#2563eb' : 'var(--border-color)';
+                });
+
+                const isDevice = this.engine === 'device';
+                document.getElementById('tts-panel-device')?.classList.toggle('hidden', !isDevice);
+                document.getElementById('tts-panel-cloud')?.classList.toggle('hidden', isDevice);
+                document.getElementById('tts-voice-select')?.classList.toggle('hidden', !isDevice);
+
+                const badgeMap = {
+                    device: 'Neural',
+                    openai: 'OpenAI AI',
+                    elevenlabs: 'ElevenLabs',
+                    fpt: 'FPT.AI VN'
+                };
+                const badgeEl = document.getElementById('tts-engine-badge');
+                if (badgeEl) badgeEl.textContent = badgeMap[this.engine] || 'Tự nhiên';
+
+                const rateBar = document.getElementById('tts-rate-select');
+                const rateModal = document.getElementById('tts-modal-rate');
+                if (rateBar) rateBar.value = String(this.rate);
+                if (rateModal) rateModal.value = String(this.rate);
+
+                const pitchCtrl = document.getElementById('ctrl-tts-pitch');
+                const pitchVal = document.getElementById('val-tts-pitch');
+                if (pitchCtrl) pitchCtrl.value = this.pitch;
+                if (pitchVal) pitchVal.textContent = this.pitch.toFixed(2);
+
+                const pauseCtrl = document.getElementById('ctrl-tts-pause');
+                if (pauseCtrl) pauseCtrl.checked = this.naturalPause;
+
+                if (!isDevice) {
+                    const list = this.CLOUD_VOICES[this.engine] || [];
+                    const sel = document.getElementById('tts-cloud-voice-select');
+                    if (sel) {
+                        sel.innerHTML = list.map(v => `<option value="${v.id}">${v.label}</option>`).join('');
+                        if (!list.some(v => v.id === this.cloudVoice) && list.length > 0) {
+                            this.cloudVoice = list[0].id;
+                        }
+                        sel.value = this.cloudVoice;
+                    }
+                    const keyInput = document.getElementById('tts-cloud-api-key');
+                    if (keyInput) keyInput.value = this.apiKey;
+
+                    const elevenWrap = document.getElementById('tts-eleven-voice-wrap');
+                    if (elevenWrap) elevenWrap.classList.toggle('hidden', this.engine !== 'elevenlabs');
+                    const elevenInput = document.getElementById('tts-eleven-voice-id');
+                    if (elevenInput) elevenInput.value = this.elevenVoiceId;
+
+                    const hintEl = document.getElementById('tts-cloud-hint');
+                    if (hintEl) {
+                        if (this.engine === 'openai') hintEl.textContent = 'Dùng OpenAI API Key (bắt đầu bằng sk-...). Giọng Nova/Onyx nói tiếng Việt mượt và truyền cảm, tự đệm trước câu kế tiếp.';
+                        if (this.engine === 'elevenlabs') hintEl.textContent = 'Dùng ElevenLabs API Key với mô hình Multilingual v2. Bạn có thể dán thêm Voice ID tiếng Việt tùy chỉnh nếu có.';
+                        if (this.engine === 'fpt') hintEl.textContent = 'Dùng FPT.AI TTS API Key với giọng đọc Việt Nam chuẩn 3 miền Bắc - Trung - Nam (Ban Mai, Lê Minh, Mỹ An, Lan Nhi...).';
+                    }
+                }
+            },
+
+            setEngine(engineName) {
+                this.engine = engineName;
+                const list = this.CLOUD_VOICES[engineName];
+                if (list && list.length > 0 && !list.some(v => v.id === this.cloudVoice)) {
+                    this.cloudVoice = list[0].id;
+                }
+                this.clearAudioCache();
+                this.saveTtsSettings();
+                this.renderSettingsUI();
+                if (this.isPlaying && !this.isPaused) this.speakCurrent();
+            },
+
+            setPitch(val) {
+                this.pitch = parseFloat(val) || 1.0;
+                const pitchVal = document.getElementById('val-tts-pitch');
+                if (pitchVal) pitchVal.textContent = this.pitch.toFixed(2);
+                this.saveTtsSettings();
+            },
+
+            setNaturalPause(enabled) {
+                this.naturalPause = !!enabled;
+                this.saveTtsSettings();
+            },
+
+            setCloudVoice(val) {
+                this.cloudVoice = val;
+                if (this.engine === 'elevenlabs') this.elevenVoiceId = val;
+                this.clearAudioCache();
+                this.saveTtsSettings();
+            },
+
+            setApiKey(val) {
+                this.apiKey = (val || '').trim();
+                this.saveTtsSettings();
+            },
+
+            setElevenVoiceId(val) {
+                this.elevenVoiceId = (val || '').trim() || '21m00Tcm4TlvDq8ikWAM';
+                this.clearAudioCache();
+                this.saveTtsSettings();
+            },
+
+            normalizeVietnameseForSpeech(rawText) {
+                return (rawText || '')
+                    .normalize('NFC')
+                    .replace(/\[\d+\]/g, '')
+                    .replace(/\bTP\.\s*/g, 'Thành phố ')
+                    .replace(/\bVD:\s*/gi, 'Ví dụ: ')
+                    .replace(/\bPGS\.TS\.?\s*/g, 'Phó giáo sư Tiến sĩ ')
+                    .replace(/\bGS\.TS\.?\s*/g, 'Giáo sư Tiến sĩ ')
+                    .replace(/\bTS\.\s*/g, 'Tiến sĩ ')
+                    .replace(/\.{3,}/g, ', ')
+                    .replace(/[""“”]/g, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+            },
+
+            async testVoice() {
+                const sampleText = 'Xin chào, đây là giọng đọc sách tiếng Việt tự nhiên của ứng dụng xReader E-Ink. Chúc bạn có những phút giây đọc sách thật thư thái.';
+                if (this.engine !== 'device') {
+                    if (!this.apiKey) {
+                        App.showToast('Vui lòng nhập API Key trước khi nghe thử giọng AI.');
+                        return;
+                    }
+                    App.showToast('Đang tạo giọng AI nghe thử...');
+                    try {
+                        const url = await this.fetchCloudAudioUrl(sampleText);
+                        this.stopCurrentAudio();
+                        this.currentAudio = new Audio(url);
+                        this.currentAudio.playbackRate = this.engine === 'openai' ? 1.0 : this.rate;
+                        await this.currentAudio.play();
+                    } catch (err) {
+                        App.showToast('Không thể phát giọng AI: ' + (err.message || 'Kiểm tra lại API Key'));
+                    }
+                    return;
+                }
+
                 if (!('speechSynthesis' in window)) {
-                    App.showToast('Trình duyệt của bạn không hỗ trợ đọc thành tiếng (TTS).');
+                    App.showToast('Trình duyệt không hỗ trợ giọng đọc thiết bị.');
+                    return;
+                }
+                window.speechSynthesis.cancel();
+                const u = new SpeechSynthesisUtterance(sampleText);
+                this.applyBestDeviceVoice(u, 'vi-VN');
+                u.rate = this.rate;
+                u.pitch = this.pitch;
+                window.speechSynthesis.speak(u);
+                App.showToast('Đang phát câu mẫu tiếng Việt...');
+            },
+
+            applyBestDeviceVoice(utter, detectedLang) {
+                const voices = window.speechSynthesis.getVoices();
+                if (this.selectedVoiceURI) {
+                    const chosen = voices.find(item => item.voiceURI === this.selectedVoiceURI);
+                    if (chosen) {
+                        utter.voice = chosen;
+                        utter.lang = chosen.lang;
+                        return chosen;
+                    }
+                }
+                const langPrefix = detectedLang.slice(0, 2).toLowerCase();
+                const candidates = voices
+                    .filter(v => v.lang.toLowerCase().startsWith(langPrefix))
+                    .sort((a, b) => this.scoreVietnameseVoice(b) - this.scoreVietnameseVoice(a));
+
+                if (candidates.length > 0) {
+                    utter.voice = candidates[0];
+                    utter.lang = candidates[0].lang;
+                    return candidates[0];
+                }
+                utter.lang = detectedLang;
+                return null;
+            },
+
+            startFromCurrentPage() {
+                if (this.engine === 'device' && !('speechSynthesis' in window)) {
+                    App.showToast('Trình duyệt của bạn không hỗ trợ đọc thành tiếng.');
                     return;
                 }
 
@@ -2083,12 +2392,106 @@
                 this.isPlaying = true;
                 this.isPaused = false;
                 document.getElementById('tts-bar').classList.remove('hidden');
+                this.renderSettingsUI();
                 this.speakCurrent();
             },
 
-            speakCurrent() {
+            async fetchCloudAudioUrl(cleanText) {
+                const cacheKey = `${this.engine}|${this.cloudVoice}|${this.elevenVoiceId}|${this.rate}|${cleanText}`;
+                if (this.audioCache.has(cacheKey)) {
+                    return this.audioCache.get(cacheKey);
+                }
+
+                let blobUrl = '';
+                if (this.engine === 'openai') {
+                    const res = await fetch('https://api.openai.com/v1/audio/speech', {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${this.apiKey}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            model: 'tts-1',
+                            voice: this.cloudVoice || 'nova',
+                            input: cleanText,
+                            speed: this.rate
+                        })
+                    });
+                    if (!res.ok) throw new Error(`OpenAI lỗi ${res.status}`);
+                    const blob = await res.blob();
+                    blobUrl = URL.createObjectURL(blob);
+                } else if (this.engine === 'elevenlabs') {
+                    const vId = this.elevenVoiceId || this.cloudVoice || '21m00Tcm4TlvDq8ikWAM';
+                    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(vId)}`, {
+                        method: 'POST',
+                        headers: {
+                            'xi-api-key': this.apiKey,
+                            'Content-Type': 'application/json',
+                            'Accept': 'audio/mpeg'
+                        },
+                        body: JSON.stringify({
+                            text: cleanText,
+                            model_id: 'eleven_multilingual_v2',
+                            voice_settings: { stability: 0.48, similarity_boost: 0.78 }
+                        })
+                    });
+                    if (!res.ok) throw new Error(`ElevenLabs lỗi ${res.status}`);
+                    const blob = await res.blob();
+                    blobUrl = URL.createObjectURL(blob);
+                } else if (this.engine === 'fpt') {
+                    const speedMap = Math.round((this.rate - 1) * 4);
+                    const res = await fetch('https://api.fpt.ai/hmi/tts/v5', {
+                        method: 'POST',
+                        headers: {
+                            'api-key': this.apiKey,
+                            'voice': this.cloudVoice || 'banmai',
+                            'speed': String(Math.max(-3, Math.min(3, speedMap)))
+                        },
+                        body: cleanText
+                    });
+                    if (!res.ok) throw new Error(`FPT.AI lỗi ${res.status}`);
+                    const data = await res.json();
+                    if (!data || !data.async) throw new Error(data?.message || 'Không nhận được link âm thanh FPT.AI');
+                    await new Promise(r => setTimeout(r, 900));
+                    blobUrl = data.async;
+                }
+
+                if (blobUrl) {
+                    this.audioCache.set(cacheKey, blobUrl);
+                }
+                return blobUrl;
+            },
+
+            prefetchNextCloudSentence() {
+                if (this.engine === 'device' || !this.apiKey) return;
+                const nextEl = this.sentences[this.currentIndex + 1];
+                if (!nextEl) return;
+                const nextText = this.normalizeVietnameseForSpeech(nextEl.textContent);
+                if (nextText.length > 2) {
+                    this.fetchCloudAudioUrl(nextText).catch(() => {});
+                }
+            },
+
+            scheduleNextSentence(text) {
+                clearTimeout(this.pauseTimer);
+                let delay = 60;
+                if (this.naturalPause) {
+                    if (/[.!?…]$/.test(text)) delay = 280;
+                    else if (/[,;:]$/.test(text)) delay = 150;
+                }
+                this.pauseTimer = setTimeout(() => {
+                    if (this.isPlaying && !this.isPaused) {
+                        this.currentIndex++;
+                        this.speakCurrent();
+                    }
+                }, delay);
+            },
+
+            async speakCurrent() {
                 if (!this.isPlaying) return;
-                window.speechSynthesis.cancel();
+                clearTimeout(this.pauseTimer);
+                if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                this.stopCurrentAudio();
                 this.clearHighlight();
 
                 if (this.currentIndex >= this.sentences.length) {
@@ -2114,33 +2517,68 @@
                     Reader.prevPage();
                 }
 
-                const text = el.textContent.trim();
-                const book = Reader.getCurrentBook();
-                const detectedLang = this.detectLanguage(text, book?.language || 'vi-VN');
-
-                const utter = new SpeechSynthesisUtterance(text);
-                utter.lang = detectedLang;
-                utter.rate = this.rate;
-
-                const voices = window.speechSynthesis.getVoices();
-                if (this.selectedVoiceURI) {
-                    const v = voices.find(item => item.voiceURI === this.selectedVoiceURI);
-                    if (v) utter.voice = v;
-                } else {
-                    const autoVoice = voices.find(v => v.lang.toLowerCase().startsWith(detectedLang.slice(0, 2).toLowerCase()));
-                    if (autoVoice) utter.voice = autoVoice;
+                const rawText = el.textContent.trim();
+                const text = this.normalizeVietnameseForSpeech(rawText);
+                if (!text) {
+                    this.currentIndex++;
+                    this.speakCurrent();
+                    return;
                 }
 
-                document.getElementById('tts-status-text').textContent = `Đang đọc (${detectedLang}) • Câu ${this.currentIndex + 1}/${this.sentences.length}`;
+                const book = Reader.getCurrentBook();
+                const detectedLang = this.detectLanguage(text, book?.language || 'vi-VN');
                 document.getElementById('tts-play-btn').textContent = 'Tạm dừng';
+
+                // Chế độ Giọng AI Cloud siêu chân thật
+                if (this.engine !== 'device' && this.apiKey) {
+                    document.getElementById('tts-status-text').textContent = `Đang tạo giọng AI... (${this.currentIndex + 1}/${this.sentences.length})`;
+                    try {
+                        const audioUrl = await this.fetchCloudAudioUrl(text);
+                        if (!this.isPlaying || this.isPaused) return;
+
+                        this.prefetchNextCloudSentence();
+                        const audio = new Audio(audioUrl);
+                        if (this.engine !== 'openai') audio.playbackRate = this.rate;
+                        this.currentAudio = audio;
+
+                        document.getElementById('tts-status-text').textContent = `Giọng AI • Câu ${this.currentIndex + 1}/${this.sentences.length}`;
+                        audio.onended = () => {
+                            if (this.isPlaying && !this.isPaused) {
+                                this.scheduleNextSentence(rawText);
+                            }
+                        };
+                        audio.onerror = () => {
+                            if (this.isPlaying && !this.isPaused) {
+                                this.speakWithDeviceVoice(text, rawText, detectedLang);
+                            }
+                        };
+                        await audio.play();
+                        return;
+                    } catch (err) {
+                        console.warn('Cloud TTS lỗi, tự chuyển sang giọng thiết bị:', err);
+                        App.showToast('Giọng AI gặp lỗi mạng/Key — đang tạm đọc bằng giọng thiết bị.');
+                    }
+                }
+
+                // Chế độ Giọng Thiết bị (ưu tiên Neural / Natural / Enhanced)
+                this.speakWithDeviceVoice(text, rawText, detectedLang);
+            },
+
+            speakWithDeviceVoice(text, rawText, detectedLang) {
+                if (!('speechSynthesis' in window)) return;
+                const utter = new SpeechSynthesisUtterance(text);
+                const chosen = this.applyBestDeviceVoice(utter, detectedLang);
+                utter.rate = this.rate;
+                utter.pitch = this.pitch;
+
+                const shortVoiceName = chosen ? chosen.name.replace(/Microsoft |Google |Online \(Natural\) /gi, '').trim().slice(0, 18) : detectedLang;
+                document.getElementById('tts-status-text').textContent = `${shortVoiceName} • Câu ${this.currentIndex + 1}/${this.sentences.length}`;
 
                 utter.onend = () => {
                     if (this.isPlaying && !this.isPaused) {
-                        this.currentIndex++;
-                        this.speakCurrent();
+                        this.scheduleNextSentence(rawText);
                     }
                 };
-
                 utter.onerror = () => {};
                 window.speechSynthesis.speak(utter);
             },
@@ -2156,10 +2594,16 @@
                 if (this.isPaused) {
                     this.isPaused = false;
                     document.getElementById('tts-play-btn').textContent = 'Tạm dừng';
-                    this.speakCurrent();
+                    if (this.currentAudio) {
+                        this.currentAudio.play().catch(() => this.speakCurrent());
+                    } else {
+                        this.speakCurrent();
+                    }
                 } else {
                     this.isPaused = true;
-                    window.speechSynthesis.cancel();
+                    clearTimeout(this.pauseTimer);
+                    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                    if (this.currentAudio) this.currentAudio.pause();
                     document.getElementById('tts-play-btn').textContent = 'Tiếp tục';
                     document.getElementById('tts-status-text').textContent = 'Đã tạm dừng';
                 }
@@ -2181,12 +2625,39 @@
 
             setRate(val) {
                 this.rate = parseFloat(val) || 1.0;
+                this.saveTtsSettings();
+                this.renderSettingsUI();
                 if (this.isPlaying && !this.isPaused) this.speakCurrent();
             },
 
             setVoice(uri) {
                 this.selectedVoiceURI = uri;
-                if (this.isPlaying && !this.isPaused) this.speakCurrent();
+                this.saveTtsSettings();
+                const barSel = document.getElementById('tts-voice-select');
+                const modalSel = document.getElementById('tts-modal-device-voice');
+                if (barSel) barSel.value = uri;
+                if (modalSel) modalSel.value = uri;
+                if (this.isPlaying && !this.isPaused && this.engine === 'device') this.speakCurrent();
+            },
+
+            stopCurrentAudio() {
+                if (this.currentAudio) {
+                    try {
+                        this.currentAudio.pause();
+                        this.currentAudio.onended = null;
+                        this.currentAudio.onerror = null;
+                    } catch (e) {}
+                    this.currentAudio = null;
+                }
+            },
+
+            clearAudioCache() {
+                this.audioCache.forEach(url => {
+                    if (typeof url === 'string' && url.startsWith('blob:')) {
+                        try { URL.revokeObjectURL(url); } catch (e) {}
+                    }
+                });
+                this.audioCache.clear();
             },
 
             clearHighlight() {
@@ -2196,7 +2667,9 @@
             stop() {
                 this.isPlaying = false;
                 this.isPaused = false;
+                clearTimeout(this.pauseTimer);
                 if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                this.stopCurrentAudio();
                 this.clearHighlight();
                 document.getElementById('tts-bar').classList.add('hidden');
             }
@@ -3281,6 +3754,7 @@
                 if (modalId === 'modal-stats') this.renderStats();
                 if (modalId === 'modal-sync') Sync.renderOpdsCatalog();
                 if (modalId === 'modal-new-shelf') this.renderShelfManagerList();
+                if (modalId === 'modal-tts-settings') TTS.renderSettingsUI();
             },
 
             closeModal(modalId) {
