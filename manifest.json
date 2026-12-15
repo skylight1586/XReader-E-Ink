@@ -1,0 +1,21 @@
+{
+  "name": "xReader E-Ink — Máy Đọc Sách Thông Minh",
+  "short_name": "xReader E-Ink",
+  "description": "Giả lập máy đọc sách E-Ink chuyên dụng ngay trên điện thoại. Hỗ trợ EPUB, PDF, DOCX, CBZ, TXT, Markdown tiếng Việt.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#e6e6e1",
+  "theme_color": "#e6e6e1",
+  "lang": "vi",
+  "categories": ["books", "education", "utilities"],
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23e6e6e1' stroke='%23141414' stroke-width='20'/%3E%3Ctext x='256' y='318' text-anchor='middle' font-family='Georgia,serif' font-weight='700' font-size='216' fill='%23141414'%3ExR%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
