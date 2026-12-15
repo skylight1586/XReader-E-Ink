@@ -486,16 +486,38 @@
             </header>
 
             <main id="drop-zone" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4 transition-opacity">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-1.5 text-xs overflow-x-auto">
-                        <button onclick="App.filterLibrary('all')" class="filter-chip px-2.5 py-1 rounded-lg border border-current font-semibold whitespace-nowrap" data-filter="all">Tất cả</button>
-                        <button onclick="App.filterLibrary('book')" class="filter-chip px-2.5 py-1 rounded-lg border border-transparent muted-text whitespace-nowrap" data-filter="book">Sách chữ</button>
-                        <button onclick="App.filterLibrary('manga')" class="filter-chip px-2.5 py-1 rounded-lg border border-transparent muted-text whitespace-nowrap" data-filter="manga">Manga / CBZ</button>
+                <!-- Hàng tìm kiếm nhanh + nút nhập sách -->
+                <div class="flex items-center gap-2">
+                    <div class="relative flex-1">
+                        <input type="text" id="library-search" oninput="App.setSearchQuery(this.value)" placeholder="Tìm tên sách, tác giả..." class="w-full rounded-xl border px-3 py-1.5 text-xs page-panel focus:outline-none">
                     </div>
                     <button onclick="App.triggerImport()" class="px-3 py-1.5 rounded-xl border border-current text-xs font-bold flex items-center gap-1.5 whitespace-nowrap hover:opacity-80 transition">
                         <span>+ Nhập sách</span>
                     </button>
                     <input type="file" id="file-importer" class="hidden" multiple accept=".epub,.cbz,.txt,.md,.html,.htm,.docx,.pdf,.mobi,.azw3,.fb2">
+                </div>
+
+                <!-- Bộ lọc Kệ sách (Shelves) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold uppercase tracking-wider muted-text">Kệ sách</span>
+                        <button onclick="App.openModal('modal-new-shelf')" class="text-[11px] font-semibold underline hover:opacity-80">+ Tạo kệ mới</button>
+                    </div>
+                    <div id="shelf-filter-bar" class="flex items-center gap-1.5 text-xs overflow-x-auto custom-scroll pb-1"></div>
+                </div>
+
+                <!-- Bộ lọc Thể loại & Định dạng -->
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <div class="flex items-center gap-1.5 flex-1 min-w-[160px]">
+                        <select id="genre-filter-select" onchange="App.filterByGenre(this.value)" class="flex-1 rounded-xl border px-2.5 py-1.5 text-xs font-semibold page-panel focus:outline-none">
+                            <option value="all">Mọi thể loại</option>
+                        </select>
+                    </div>
+                    <div class="flex items-center gap-1 text-[11px]">
+                        <button onclick="App.filterLibrary('all')" class="filter-chip px-2 py-1 rounded-lg border border-current font-semibold whitespace-nowrap" data-filter="all">Tất cả</button>
+                        <button onclick="App.filterLibrary('book')" class="filter-chip px-2 py-1 rounded-lg border border-transparent muted-text whitespace-nowrap" data-filter="book">Sách chữ</button>
+                        <button onclick="App.filterLibrary('manga')" class="filter-chip px-2 py-1 rounded-lg border border-transparent muted-text whitespace-nowrap" data-filter="manga">Manga</button>
+                    </div>
                 </div>
 
                 <div onclick="App.triggerImport()" class="cursor-pointer p-3 rounded-2xl border border-dashed text-xs flex items-center justify-between gap-2 hover:opacity-85 transition" style="border-color: var(--border-color);">
@@ -504,6 +526,11 @@
                         <p class="text-[11px] muted-text mt-0.5">EPUB • PDF • DOCX • CBZ • TXT • MD • HTML (Chuẩn tiếng Việt NFC)</p>
                     </div>
                     <span class="text-base">📂</span>
+                </div>
+
+                <div class="flex items-center justify-between text-[11px] muted-text px-0.5">
+                    <span id="library-count">0 cuốn sách</span>
+                    <button id="btn-reset-filters" onclick="App.resetFilters()" class="hidden underline font-semibold text-current">Xóa bộ lọc</button>
                 </div>
 
                 <div id="book-grid" class="grid grid-cols-2 gap-3 pb-4"></div>
@@ -532,9 +559,9 @@
         <!-- MÀN HÌNH 2: TRÌNH ĐỌC SÁCH E-INK -->
         <div id="view-reader" class="hidden flex-1 flex-col h-full relative overflow-hidden">
             <div id="reader-menu-top" class="hidden absolute top-0 left-0 right-0 z-30 px-3 py-2.5 border-b shadow-md flex items-center justify-between gap-2 surface-panel">
-                <button onclick="Reader.closeBook()" class="p-1.5 rounded-xl border border-current/25 flex items-center gap-1 text-xs font-semibold">
+                <button onclick="Reader.closeBook()" class="px-2.5 py-1.5 rounded-xl border border-current/40 flex items-center gap-1 text-xs font-bold hover:bg-black/5">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5"/></svg>
-                    <span>Kệ</span>
+                    <span>Trang chủ</span>
                 </button>
                 <p id="reader-top-title" class="text-xs font-bold truncate flex-1 text-center px-1">Tên sách</p>
                 <div class="flex items-center gap-1">
@@ -614,20 +641,20 @@
                     <button onclick="Reader.prevChapter()" class="text-xs font-bold px-2 py-1 rounded-lg border border-current/25" title="Chương trước">⏮</button>
                     <input type="range" id="page-scrubber" min="0" max="0" value="0" class="flex-1 accent-neutral-800">
                     <button onclick="Reader.nextChapter()" class="text-xs font-bold px-2 py-1 rounded-lg border border-current/25" title="Chương sau">⏭</button>
+            <footer class="px-3 py-2 border-t flex items-center justify-between gap-2 text-[11px] muted-text page-panel select-none z-20">
+                <button onclick="Reader.closeBook()" class="px-2.5 py-1 rounded-lg border border-current/35 text-current font-bold flex items-center gap-1 hover:bg-black/5 shrink-0" title="Quay lại Trang chủ">
+                    <span>← Trang chủ</span>
+                </button>
+                <div class="flex flex-col items-center min-w-0 flex-1 leading-tight">
+                    <span id="reader-page-info" class="font-mono text-[11px] font-semibold text-current truncate">Trang 1 / 1</span>
+                    <span id="reader-time-left" class="text-[10px] truncate max-w-full">Còn ~1 phút</span>
                 </div>
-                <div class="grid grid-cols-5 gap-1 text-[11px] font-semibold text-center">
-                    <button onclick="App.openModal('modal-toc')" class="py-1.5 rounded-xl hover:bg-black/5">Mục lục</button>
-                    <button onclick="App.openModal('modal-appearance')" class="py-1.5 rounded-xl hover:bg-black/5">Aa Giao diện</button>
-                    <button onclick="App.openModal('modal-notes')" class="py-1.5 rounded-xl hover:bg-black/5">Ghi chú</button>
-                    <button onclick="Reader.toggleTapZoneGuide()" class="py-1.5 rounded-xl hover:bg-black/5">Vùng chạm</button>
-                    <button onclick="App.openModal('modal-stats')" class="py-1.5 rounded-xl hover:bg-black/5">Thống kê</button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                    <span id="reader-clock" class="font-mono hidden sm:inline">12:00</span>
+                    <button onclick="Reader.toggleMenu()" class="px-2.5 py-1 rounded-lg border border-current/35 text-current font-bold hover:bg-black/5" title="Mở/Đóng thanh công cụ">
+                        ☰ Menu
+                    </button>
                 </div>
-            </div>
-
-            <footer class="px-4 py-1.5 border-t flex items-center justify-between text-[11px] muted-text page-panel select-none">
-                <span id="reader-page-info" class="font-mono">Trang 1 / 1</span>
-                <span id="reader-time-left" class="truncate px-2">Còn ~1 phút</span>
-                <span id="reader-clock" class="font-mono">12:00</span>
             </footer>
         </div>
 
@@ -905,9 +932,72 @@
             </div>
         </div>
 
+        <!-- Modal phân loại Thể loại & Kệ sách cho từng cuốn sách -->
+        <div id="modal-book-meta" class="modal-backdrop hidden absolute inset-0 z-[60] bg-black/50 flex items-center justify-center p-4">
+            <div class="w-full max-w-sm rounded-2xl border p-4 space-y-3.5 page-panel shadow-2xl">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="font-bold text-sm">Xếp kệ & Phân loại sách</h3>
+                    <button onclick="App.closeModal('modal-book-meta')" class="text-xs font-bold px-2 py-0.5 rounded-lg border border-current/30">Đóng</button>
+                </div>
+                <p id="meta-book-title" class="text-xs font-semibold truncate muted-text"></p>
+
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold block">Chọn Kệ sách</label>
+                    <select id="meta-shelf-select" class="w-full rounded-xl border px-3 py-2 text-xs page-panel focus:outline-none"></select>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="text-xs font-bold block">Chọn Thể loại</label>
+                    <select id="meta-genre-select" class="w-full rounded-xl border px-3 py-2 text-xs page-panel focus:outline-none"></select>
+                    <input type="text" id="meta-genre-custom" placeholder="Hoặc nhập thể loại mới (tùy chọn)..." class="w-full rounded-xl border px-3 py-1.5 text-xs page-panel focus:outline-none">
+                </div>
+
+                <label class="flex items-center justify-between text-xs cursor-pointer pt-1">
+                    <span class="font-semibold">Đánh dấu sách Yêu thích ★</span>
+                    <input type="checkbox" id="meta-favorite-check" class="w-4 h-4 accent-neutral-800">
+                </label>
+
+                <div class="flex justify-end gap-2 pt-1">
+                    <button onclick="App.closeModal('modal-book-meta')" class="px-3 py-1.5 rounded-xl border border-current/30 text-xs font-semibold">Hủy</button>
+                    <button onclick="App.saveBookMeta()" class="px-4 py-1.5 rounded-xl border border-current font-bold text-xs">Lưu phân loại</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal tạo & quản lý Kệ sách -->
+        <div id="modal-new-shelf" class="modal-backdrop hidden absolute inset-0 z-[60] bg-black/50 flex items-center justify-center p-4">
+            <div class="w-full max-w-sm rounded-2xl border p-4 space-y-3.5 page-panel shadow-2xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-sm">Quản lý Kệ sách</h3>
+                    <button onclick="App.closeModal('modal-new-shelf')" class="text-xs font-bold px-2 py-0.5 rounded-lg border border-current/30">Đóng</button>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="new-shelf-input" placeholder="VD: Sách kinh doanh, Tiểu thuyết..." class="flex-1 rounded-xl border px-3 py-2 text-xs page-panel focus:outline-none" onkeydown="if(event.key==='Enter') App.createShelf()">
+                    <button onclick="App.createShelf()" class="px-3.5 py-2 rounded-xl border border-current text-xs font-bold whitespace-nowrap">Thêm kệ</button>
+                </div>
+                <div class="space-y-1.5 max-h-48 overflow-y-auto custom-scroll" id="custom-shelf-list"></div>
+            </div>
+        </div>
+
     </div>
 
     <script>
+        const DEFAULT_GENRES = [
+            'Văn học',
+            'Kỹ năng & Công nghệ',
+            'Truyện tranh',
+            'Ngoại ngữ',
+            'Tài liệu học tập',
+            'Kinh tế & Tư duy',
+            'Chưa phân loại'
+        ];
+
+        const DEFAULT_SHELVES = [
+            'Đang đọc',
+            'Đọc sau',
+            'Đã đọc xong'
+        ];
+
         const SAMPLE_BOOKS = [
             {
                 id: 'book-hai-nguyen',
@@ -915,6 +1005,9 @@
                 author: 'xReader E-Ink Team',
                 format: 'EPUB',
                 type: 'book',
+                genre: 'Kỹ năng & Công nghệ',
+                shelf: 'Đang đọc',
+                favorite: true,
                 coverPattern: 'serif',
                 language: 'vi-VN',
                 progress: { chapterIndex: 0, pageIndex: 0, percent: 0 },
@@ -998,6 +1091,9 @@
                 author: 'Nam Cao (Ấn bản E-Ink Cổ Điển)',
                 format: 'TXT',
                 type: 'book',
+                genre: 'Văn học',
+                shelf: 'Đọc sau',
+                favorite: false,
                 coverPattern: 'classic',
                 language: 'vi-VN',
                 progress: { chapterIndex: 0, pageIndex: 0, percent: 0 },
@@ -1033,6 +1129,9 @@
                 author: 'Studio E-Ink Manga',
                 format: 'CBZ',
                 type: 'manga',
+                genre: 'Truyện tranh',
+                shelf: 'Đọc sau',
+                favorite: false,
                 coverPattern: 'manga',
                 language: 'vi-VN',
                 progress: { chapterIndex: 0, pageIndex: 0, percent: 0 },
@@ -1090,6 +1189,9 @@
                 author: 'Standard Ebooks Edition',
                 format: 'EPUB',
                 type: 'book',
+                genre: 'Ngoại ngữ',
+                shelf: 'Đọc sau',
+                favorite: false,
                 coverPattern: 'minimal',
                 language: 'en-US',
                 progress: { chapterIndex: 0, pageIndex: 0, percent: 0 },
@@ -1184,16 +1286,21 @@
 
         const State = {
             books: [],
+            shelves: [...DEFAULT_SHELVES],
             settings: { ...DEFAULT_SETTINGS },
             stats: { ...DEFAULT_STATS },
             currentBookId: null,
             libraryFilter: 'all',
+            activeShelf: 'all',
+            activeGenre: 'all',
+            searchQuery: '',
             pagesTurnedSinceRefresh: 0,
             pageStartTime: Date.now()
         };
 
         const Storage = {
             KEY_BOOKS: 'xreader_books_v1',
+            KEY_SHELVES: 'xreader_shelves_v1',
             KEY_SETTINGS: 'xreader_settings_v1',
             KEY_STATS: 'xreader_stats_v1',
 
@@ -1201,6 +1308,16 @@
                 try {
                     const savedBooks = localStorage.getItem(this.KEY_BOOKS);
                     State.books = savedBooks ? JSON.parse(savedBooks) : JSON.parse(JSON.stringify(SAMPLE_BOOKS));
+
+                    // Chuẩn hóa trường thể loại & kệ sách cho dữ liệu cũ đã lưu trước đó
+                    State.books.forEach(b => {
+                        if (!b.genre) b.genre = b.type === 'manga' ? 'Truyện tranh' : (b.format === 'PDF' || b.format === 'DOCX' ? 'Tài liệu học tập' : 'Chưa phân loại');
+                        if (!b.shelf) b.shelf = (b.progress?.percent > 0 && b.progress?.percent < 100) ? 'Đang đọc' : 'Đọc sau';
+                        if (typeof b.favorite !== 'boolean') b.favorite = false;
+                    });
+
+                    const savedShelves = localStorage.getItem(this.KEY_SHELVES);
+                    State.shelves = savedShelves ? JSON.parse(savedShelves) : [...DEFAULT_SHELVES];
 
                     const savedSettings = localStorage.getItem(this.KEY_SETTINGS);
                     State.settings = savedSettings ? { ...DEFAULT_SETTINGS, ...JSON.parse(savedSettings) } : { ...DEFAULT_SETTINGS };
@@ -1210,11 +1327,16 @@
                 } catch (err) {
                     console.warn('Không thể tải localStorage, dùng dữ liệu mặc định:', err);
                     State.books = JSON.parse(JSON.stringify(SAMPLE_BOOKS));
+                    State.shelves = [...DEFAULT_SHELVES];
                 }
             },
 
             saveBooks() {
                 try { localStorage.setItem(this.KEY_BOOKS, JSON.stringify(State.books)); } catch (e) {}
+            },
+
+            saveShelves() {
+                try { localStorage.setItem(this.KEY_SHELVES, JSON.stringify(State.shelves)); } catch (e) {}
             },
 
             saveSettings() {
@@ -1306,6 +1428,18 @@
                 const book = this.getCurrentBook();
                 if (!book) return;
 
+                if (!book.shelf || book.shelf === 'Đọc sau') {
+                    book.shelf = 'Đang đọc';
+                    Storage.saveBooks();
+                }
+
+                // Hỗ trợ nút Back của điện thoại/trình duyệt để quay về Trang chủ
+                try {
+                    if (!window.history.state || window.history.state.xreaderView !== 'reader') {
+                        window.history.pushState({ xreaderView: 'reader', bookId }, '');
+                    }
+                } catch (e) {}
+
                 document.getElementById('view-library').classList.add('hidden');
                 const readerView = document.getElementById('view-reader');
                 readerView.classList.remove('hidden');
@@ -1318,11 +1452,22 @@
                 this.triggerManualRefresh(true);
             },
 
-            closeBook() {
+            closeBook(fromPopState = false) {
                 TTS.stop();
                 this.closeFootnote();
                 Notes.hideToolbar();
+                App.closeAllModals();
+                this.menuOpen = false;
+                this.updateMenuVisibility();
                 State.currentBookId = null;
+
+                if (!fromPopState) {
+                    try {
+                        if (window.history.state && window.history.state.xreaderView === 'reader') {
+                            window.history.replaceState({ xreaderView: 'library' }, '');
+                        }
+                    } catch (e) {}
+                }
 
                 document.getElementById('view-reader').classList.add('hidden');
                 document.getElementById('view-reader').classList.remove('flex');
@@ -2531,12 +2676,18 @@
             },
 
             createBookObject(title, author, format, type, chapters) {
+                const defaultGenre = type === 'manga'
+                    ? 'Truyện tranh'
+                    : (format === 'PDF' || format === 'DOCX' ? 'Tài liệu học tập' : 'Chưa phân loại');
                 return {
                     id: 'book-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
                     title,
                     author,
                     format,
                     type,
+                    genre: defaultGenre,
+                    shelf: 'Đọc sau',
+                    favorite: false,
                     coverPattern: type === 'manga' ? 'manga' : 'serif',
                     language: 'vi-VN',
                     progress: { chapterIndex: 0, pageIndex: 0, percent: 0 },
@@ -2580,6 +2731,9 @@
 
                 const book = {
                     ...JSON.parse(JSON.stringify(item)),
+                    genre: item.language === 'en-US' ? 'Ngoại ngữ' : 'Văn học',
+                    shelf: 'Đọc sau',
+                    favorite: false,
                     coverPattern: 'classic',
                     progress: { chapterIndex: 0, pageIndex: 0, percent: 0 },
                     bookmarks: [],
@@ -2614,9 +2768,10 @@
                 try {
                     const payload = {
                         app: 'xReader E-Ink',
-                        version: 1,
+                        version: 2,
                         exportedAt: new Date().toISOString(),
                         books: State.books,
+                        shelves: State.shelves,
                         settings: State.settings,
                         stats: State.stats
                     };
@@ -2651,6 +2806,9 @@
                     }
 
                     State.books = data.books;
+                    if (Array.isArray(data.shelves) && data.shelves.length > 0) {
+                        State.shelves = data.shelves;
+                    }
                     if (data.settings && typeof data.settings === 'object') {
                         State.settings = { ...DEFAULT_SETTINGS, ...data.settings };
                     }
@@ -2659,6 +2817,7 @@
                     }
 
                     Storage.saveBooks();
+                    Storage.saveShelves();
                     Storage.saveSettings();
                     Storage.saveStats();
 
@@ -2806,6 +2965,7 @@
         const App = {
             toastTimer: null,
             pendingDeleteBookId: null,
+            editingMetaBookId: null,
 
             init() {
                 Storage.load();
@@ -2815,6 +2975,245 @@
                 this.bindEvents();
                 this.startClock();
                 PWA.init();
+            },
+
+            getAllGenres() {
+                const set = new Set(DEFAULT_GENRES);
+                State.books.forEach(b => {
+                    if (b.genre && b.genre.trim()) set.add(b.genre.trim());
+                });
+                return Array.from(set);
+            },
+
+            renderShelfFilters() {
+                const bar = document.getElementById('shelf-filter-bar');
+                if (!bar) return;
+
+                const counts = {
+                    all: State.books.length,
+                    __favorites__: State.books.filter(b => b.favorite).length
+                };
+                State.shelves.forEach(s => {
+                    counts[s] = State.books.filter(b => b.shelf === s).length;
+                });
+
+                const chips = [
+                    { key: 'all', label: `Tất cả (${counts.all})` },
+                    { key: '__favorites__', label: `★ Yêu thích (${counts.__favorites__})` },
+                    ...State.shelves.map(s => ({ key: s, label: `${s} (${counts[s] || 0})` }))
+                ];
+
+                bar.innerHTML = chips.map(ch => {
+                    const active = State.activeShelf === ch.key;
+                    return `
+                        <button onclick="App.filterByShelf('${this.escapeHtml(ch.key).replace(/'/g, "\\'")}')"
+                            class="px-2.5 py-1 rounded-xl border whitespace-nowrap transition ${active ? 'border-current font-bold page-panel' : 'border-transparent muted-text hover:border-current/30'}">
+                            ${this.escapeHtml(ch.label)}
+                        </button>
+                    `;
+                }).join('');
+            },
+
+            renderGenreSelect() {
+                const sel = document.getElementById('genre-filter-select');
+                if (!sel) return;
+                const genres = this.getAllGenres();
+                sel.innerHTML = `<option value="all">Thể loại: Tất cả (${State.books.length})</option>` +
+                    genres.map(g => {
+                        const cnt = State.books.filter(b => b.genre === g).length;
+                        return `<option value="${this.escapeHtml(g)}">${this.escapeHtml(g)} (${cnt})</option>`;
+                    }).join('');
+                sel.value = genres.includes(State.activeGenre) ? State.activeGenre : 'all';
+            },
+
+            renderLibrary() {
+                const grid = document.getElementById('book-grid');
+                if (!grid) return;
+
+                this.renderShelfFilters();
+                this.renderGenreSelect();
+
+                const q = State.searchQuery.trim().toLowerCase();
+                const filtered = State.books.filter(b => {
+                    if (State.libraryFilter !== 'all' && b.type !== State.libraryFilter) return false;
+                    if (State.activeShelf === '__favorites__' && !b.favorite) return false;
+                    if (State.activeShelf !== 'all' && State.activeShelf !== '__favorites__' && b.shelf !== State.activeShelf) return false;
+                    if (State.activeGenre !== 'all' && b.genre !== State.activeGenre) return false;
+                    if (q && !(b.title.toLowerCase().includes(q) || (b.author || '').toLowerCase().includes(q))) return false;
+                    return true;
+                });
+
+                const hasFilter = State.libraryFilter !== 'all' || State.activeShelf !== 'all' || State.activeGenre !== 'all' || q.length > 0;
+                const countEl = document.getElementById('library-count');
+                if (countEl) countEl.textContent = `Hiển thị ${filtered.length} / ${State.books.length} cuốn sách`;
+                document.getElementById('btn-reset-filters')?.classList.toggle('hidden', !hasFilter);
+
+                if (filtered.length === 0) {
+                    grid.innerHTML = `
+                        <div class="col-span-2 text-center py-10 px-4 rounded-2xl border border-dashed space-y-3" style="border-color: var(--border-color);">
+                            <p class="text-xs muted-text">Không có cuốn sách nào khớp với bộ lọc hiện tại.</p>
+                            <div class="flex items-center justify-center gap-2 flex-wrap">
+                                ${hasFilter ? '<button onclick="App.resetFilters()" class="px-3 py-1.5 rounded-xl border border-current text-xs font-semibold">Xem tất cả sách</button>' : ''}
+                                <button onclick="App.triggerImport()" class="px-3 py-1.5 rounded-xl border border-current/40 text-xs font-semibold">Nhập sách mới</button>
+                                ${State.books.length === 0 ? '<button onclick="App.restoreSampleBooks()" class="px-3 py-1.5 rounded-xl border border-current/40 text-xs font-semibold">Nạp lại sách mẫu</button>' : ''}
+                            </div>
+                        </div>
+                    `;
+                    return;
+                }
+
+                grid.innerHTML = filtered.map(book => `
+                    <div onclick="Reader.openBook('${book.id}')" class="group cursor-pointer rounded-2xl border p-3 flex flex-col justify-between transition hover:opacity-90 active:scale-[0.98] page-panel shadow-sm">
+                        <div class="aspect-[3/4] rounded-xl border mb-2.5 p-2.5 flex flex-col justify-between relative overflow-hidden surface-panel">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded border border-current/40">${book.format}</span>
+                                <div class="flex items-center gap-0.5">
+                                    <button onclick="event.stopPropagation(); App.toggleFavorite('${book.id}')" class="p-1 rounded-lg hover:bg-black/10 transition text-xs leading-none" title="Yêu thích">
+                                        ${book.favorite ? '★' : '☆'}
+                                    </button>
+                                    <button onclick="event.stopPropagation(); App.openBookMeta('${book.id}')" class="p-1 rounded-lg opacity-70 hover:opacity-100 hover:bg-black/10 transition" title="Xếp kệ & đổi thể loại">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.568 3H5.25A2.25 2.25 0 003 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 005.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 009.568 3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 6h.008v.008H6V6z"/></svg>
+                                    </button>
+                                    <button onclick="event.stopPropagation(); App.promptDeleteBook('${book.id}')" class="p-1 rounded-lg opacity-60 hover:opacity-100 hover:bg-black/10 transition" title="Xóa sách khỏi kệ">
+                                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0"/></svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="my-auto py-1.5">
+                                <h3 class="font-serif font-bold text-sm leading-snug line-clamp-3">${this.escapeHtml(book.title)}</h3>
+                                <div class="w-8 h-[1.5px] bg-current my-1.5 opacity-40"></div>
+                                <p class="text-[11px] muted-text line-clamp-1">${this.escapeHtml(book.author)}</p>
+                            </div>
+                            <div class="space-y-1.5">
+                                <div class="flex items-center gap-1 flex-wrap">
+                                    <span class="text-[9px] px-1.5 py-0.5 rounded bg-black/10 font-semibold truncate max-w-full">${this.escapeHtml(book.genre || 'Chưa phân loại')}</span>
+                                </div>
+                                <div class="w-full h-1.5 rounded-full bg-black/10 overflow-hidden">
+                                    <div class="h-full bg-current transition-all" style="width: ${book.progress?.percent || 0}%"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-between text-[10px] muted-text px-0.5 gap-1">
+                            <span class="truncate">${this.escapeHtml(book.shelf || 'Đọc sau')}</span>
+                            <span class="font-semibold shrink-0">${book.progress?.percent > 0 ? `${book.progress.percent}%` : `${book.chapters.length} ch.`}</span>
+                        </div>
+                    </div>
+                `).join('');
+            },
+
+            filterByShelf(shelfName) {
+                State.activeShelf = shelfName;
+                this.renderLibrary();
+            },
+
+            filterByGenre(genreName) {
+                State.activeGenre = genreName;
+                this.renderLibrary();
+            },
+
+            setSearchQuery(q) {
+                State.searchQuery = q || '';
+                this.renderLibrary();
+            },
+
+            resetFilters() {
+                State.activeShelf = 'all';
+                State.activeGenre = 'all';
+                State.libraryFilter = 'all';
+                State.searchQuery = '';
+                const searchEl = document.getElementById('library-search');
+                if (searchEl) searchEl.value = '';
+                this.filterLibrary('all');
+            },
+
+            toggleFavorite(bookId) {
+                const book = State.books.find(b => b.id === bookId);
+                if (!book) return;
+                book.favorite = !book.favorite;
+                Storage.saveBooks();
+                this.renderLibrary();
+                this.showToast(book.favorite ? 'Đã thêm vào Yêu thích ★' : 'Đã bỏ Yêu thích');
+            },
+
+            openBookMeta(bookId) {
+                const book = State.books.find(b => b.id === bookId);
+                if (!book) return;
+                this.editingMetaBookId = bookId;
+
+                document.getElementById('meta-book-title').textContent = book.title;
+
+                const shelfSel = document.getElementById('meta-shelf-select');
+                shelfSel.innerHTML = State.shelves.map(s => `<option value="${this.escapeHtml(s)}">${this.escapeHtml(s)}</option>`).join('');
+                if (State.shelves.includes(book.shelf)) shelfSel.value = book.shelf;
+
+                const genres = this.getAllGenres();
+                const genreSel = document.getElementById('meta-genre-select');
+                genreSel.innerHTML = genres.map(g => `<option value="${this.escapeHtml(g)}">${this.escapeHtml(g)}</option>`).join('');
+                genreSel.value = genres.includes(book.genre) ? book.genre : 'Chưa phân loại';
+
+                document.getElementById('meta-genre-custom').value = '';
+                document.getElementById('meta-favorite-check').checked = !!book.favorite;
+                document.getElementById('modal-book-meta').classList.remove('hidden');
+            },
+
+            saveBookMeta() {
+                const book = State.books.find(b => b.id === this.editingMetaBookId);
+                if (!book) return;
+                const customGenre = document.getElementById('meta-genre-custom').value.trim();
+                book.shelf = document.getElementById('meta-shelf-select').value;
+                book.genre = customGenre || document.getElementById('meta-genre-select').value;
+                book.favorite = document.getElementById('meta-favorite-check').checked;
+                Storage.saveBooks();
+                this.closeModal('modal-book-meta');
+                this.renderLibrary();
+                this.showToast(`Đã xếp vào kệ "${book.shelf}" • ${book.genre}`);
+            },
+
+            renderShelfManagerList() {
+                const el = document.getElementById('custom-shelf-list');
+                if (!el) return;
+                el.innerHTML = State.shelves.map(s => {
+                    const isDefault = DEFAULT_SHELVES.includes(s);
+                    const cnt = State.books.filter(b => b.shelf === s).length;
+                    return `
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border surface-panel text-xs">
+                            <span class="font-semibold truncate">${this.escapeHtml(s)} <span class="muted-text font-normal">(${cnt})</span></span>
+                            ${isDefault
+                                ? '<span class="text-[10px] muted-text">Mặc định</span>'
+                                : `<button onclick="App.deleteShelf('${this.escapeHtml(s).replace(/'/g, "\\'")}')" class="text-red-500 font-semibold hover:underline">Xóa</button>`}
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            createShelf() {
+                const input = document.getElementById('new-shelf-input');
+                const name = (input?.value || '').trim();
+                if (!name) return;
+                if (State.shelves.includes(name)) {
+                    this.showToast('Kệ sách này đã tồn tại');
+                    return;
+                }
+                State.shelves.push(name);
+                Storage.saveShelves();
+                input.value = '';
+                this.renderShelfManagerList();
+                this.renderLibrary();
+                this.showToast(`Đã tạo kệ sách "${name}" ✓`);
+            },
+
+            deleteShelf(name) {
+                if (DEFAULT_SHELVES.includes(name)) return;
+                State.shelves = State.shelves.filter(s => s !== name);
+                State.books.forEach(b => {
+                    if (b.shelf === name) b.shelf = 'Đọc sau';
+                });
+                if (State.activeShelf === name) State.activeShelf = 'all';
+                Storage.saveShelves();
+                Storage.saveBooks();
+                this.renderShelfManagerList();
+                this.renderLibrary();
+                this.showToast(`Đã xóa kệ "${name}"`);
             },
 
             renderLibrary() {
@@ -2920,6 +3319,7 @@
                 if (modalId === 'modal-notes') Notes.renderNotesModal();
                 if (modalId === 'modal-stats') this.renderStats();
                 if (modalId === 'modal-sync') Sync.renderOpdsCatalog();
+                if (modalId === 'modal-new-shelf') this.renderShelfManagerList();
             },
 
             closeModal(modalId) {
@@ -3126,6 +3526,13 @@
                     resizeTimer = setTimeout(() => {
                         if (State.currentBookId) Reader.recalculatePagination(true);
                     }, 120);
+                });
+
+                // Hỗ trợ nút Quay lại (Back) của điện thoại & trình duyệt
+                window.addEventListener('popstate', () => {
+                    if (State.currentBookId) {
+                        Reader.closeBook(true);
+                    }
                 });
             }
         };
