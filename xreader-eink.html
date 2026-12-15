@@ -618,7 +618,7 @@
             <div id="tts-bar" class="hidden absolute bottom-9 left-3 right-3 z-40 p-3 rounded-2xl border shadow-xl surface-panel space-y-2">
                 <div class="flex items-center justify-between gap-2 text-xs">
                     <div class="min-w-0 flex items-center gap-1.5">
-                        <span id="tts-engine-badge" class="px-1.5 py-0.5 rounded-md border border-current/40 text-[10px] font-bold shrink-0">Tự nhiên</span>
+                        <span id="tts-engine-badge" class="px-1.5 py-0.5 rounded-md border border-current/40 text-[10px] font-bold shrink-0">Neural</span>
                         <span id="tts-status-text" class="font-bold truncate">Đang đọc...</span>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
@@ -1037,8 +1037,8 @@
                         <select id="tts-modal-device-voice" onchange="TTS.setVoice(this.value)" class="w-full rounded-xl border px-2.5 py-2 text-xs surface-panel focus:outline-none"></select>
                     </div>
                     <div class="flex items-center justify-between gap-3">
-                        <span class="text-xs font-semibold w-28">Độ ấm (<span id="val-tts-pitch">1.0</span>)</span>
-                        <input type="range" id="ctrl-tts-pitch" min="0.8" max="1.2" step="0.05" value="1" class="flex-1 accent-neutral-800" oninput="TTS.setPitch(this.value)">
+                        <span class="text-xs font-semibold w-28">Độ ấm (<span id="val-tts-pitch">0.98</span>)</span>
+                        <input type="range" id="ctrl-tts-pitch" min="0.8" max="1.2" step="0.05" value="0.98" class="flex-1 accent-neutral-800" oninput="TTS.setPitch(this.value)">
                     </div>
                     <label class="flex items-center justify-between text-xs cursor-pointer">
                         <span class="font-semibold">Tự động ngắt nghỉ tự nhiên theo dấu câu</span>
@@ -1398,6 +1398,118 @@
             }
         };
 
+        const DEFAULT_STATS = {
+            todayMinutes: 14,
+            totalPagesRead: 42,
+            wpm: 220,
+            weeklyMinutes: [18, 25, 12, 30, 22, 35, 14]
+        };
+
+        const State = {
+            books: [],
+            shelves: [...DEFAULT_SHELVES],
+            settings: { ...DEFAULT_SETTINGS, tts: { ...DEFAULT_SETTINGS.tts } },
+            stats: { ...DEFAULT_STATS, weeklyMinutes: [...DEFAULT_STATS.weeklyMinutes] },
+            currentBookId: null,
+            libraryFilter: 'all',
+            activeShelf: 'all',
+            activeGenre: 'all',
+            searchQuery: '',
+            pageStartTime: Date.now(),
+            pagesTurnedSinceRefresh: 0
+        };
+
+        const Storage = {
+            KEY_BOOKS: 'xreader_eink_books_v2',
+            KEY_SHELVES: 'xreader_eink_shelves_v2',
+            KEY_SETTINGS: 'xreader_eink_settings_v2',
+            KEY_STATS: 'xreader_eink_stats_v2',
+
+            load() {
+                try {
+                    const savedBooks = localStorage.getItem(this.KEY_BOOKS);
+                    if (savedBooks) {
+                        const parsed = JSON.parse(savedBooks);
+                        State.books = Array.isArray(parsed) ? parsed : JSON.parse(JSON.stringify(SAMPLE_BOOKS));
+                    } else {
+                        State.books = JSON.parse(JSON.stringify(SAMPLE_BOOKS));
+                        this.saveBooks();
+                    }
+                } catch (e) {
+                    State.books = JSON.parse(JSON.stringify(SAMPLE_BOOKS));
+                }
+
+                State.books.forEach(b => {
+                    if (!b.genre) b.genre = b.type === 'manga' ? 'Truyện tranh' : 'Chưa phân loại';
+                    if (!b.shelf) b.shelf = 'Đọc sau';
+                    if (typeof b.favorite !== 'boolean') b.favorite = false;
+                    if (!b.progress) b.progress = { chapterIndex: 0, pageIndex: 0, percent: 0 };
+                    if (!Array.isArray(b.bookmarks)) b.bookmarks = [];
+                    if (!Array.isArray(b.notes)) b.notes = [];
+                    if (!b.footnotes) b.footnotes = {};
+                });
+
+                try {
+                    const savedShelves = localStorage.getItem(this.KEY_SHELVES);
+                    if (savedShelves) {
+                        const parsed = JSON.parse(savedShelves);
+                        State.shelves = Array.isArray(parsed) && parsed.length > 0 ? parsed : [...DEFAULT_SHELVES];
+                    } else {
+                        State.shelves = [...DEFAULT_SHELVES];
+                    }
+                } catch (e) {
+                    State.shelves = [...DEFAULT_SHELVES];
+                }
+
+                try {
+                    const savedSettings = localStorage.getItem(this.KEY_SETTINGS);
+                    if (savedSettings) {
+                        const parsed = JSON.parse(savedSettings);
+                        State.settings = {
+                            ...DEFAULT_SETTINGS,
+                            ...parsed,
+                            tts: { ...DEFAULT_SETTINGS.tts, ...(parsed.tts || {}) }
+                        };
+                    } else {
+                        State.settings = { ...DEFAULT_SETTINGS, tts: { ...DEFAULT_SETTINGS.tts } };
+                    }
+                } catch (e) {
+                    State.settings = { ...DEFAULT_SETTINGS, tts: { ...DEFAULT_SETTINGS.tts } };
+                }
+
+                try {
+                    const savedStats = localStorage.getItem(this.KEY_STATS);
+                    if (savedStats) {
+                        const parsed = JSON.parse(savedStats);
+                        State.stats = {
+                            ...DEFAULT_STATS,
+                            ...parsed,
+                            weeklyMinutes: Array.isArray(parsed.weeklyMinutes) && parsed.weeklyMinutes.length === 7
+                                ? parsed.weeklyMinutes
+                                : [...DEFAULT_STATS.weeklyMinutes]
+                        };
+                    } else {
+                        State.stats = { ...DEFAULT_STATS, weeklyMinutes: [...DEFAULT_STATS.weeklyMinutes] };
+                    }
+                } catch (e) {
+                    State.stats = { ...DEFAULT_STATS, weeklyMinutes: [...DEFAULT_STATS.weeklyMinutes] };
+                }
+            },
+
+            saveBooks() {
+                try { localStorage.setItem(this.KEY_BOOKS, JSON.stringify(State.books)); } catch (e) {}
+            },
+            saveShelves() {
+                try { localStorage.setItem(this.KEY_SHELVES, JSON.stringify(State.shelves)); } catch (e) {}
+            },
+            saveSettings() {
+                try { localStorage.setItem(this.KEY_SETTINGS, JSON.stringify(State.settings)); } catch (e) {}
+            },
+            saveStats() {
+                try { localStorage.setItem(this.KEY_STATS, JSON.stringify(State.stats)); } catch (e) {}
+            }
+        };
+
         const Settings = {
             apply() {
                 const s = State.settings;
@@ -1477,17 +1589,9 @@
                 State.currentBookId = bookId;
                 const book = this.getCurrentBook();
                 if (!book) return;
-                    const savedSettings = localStorage.getItem(this.KEY_SETTINGS);
-                    if (savedSettings) {
-                        const parsed = JSON.parse(savedSettings);
-                        State.settings = {
-                            ...DEFAULT_SETTINGS,
-                            ...parsed,
-                            tts: { ...DEFAULT_SETTINGS.tts, ...(parsed.tts || {}) }
-                        };
-                    } else {
-                        State.settings = { ...DEFAULT_SETTINGS, tts: { ...DEFAULT_SETTINGS.tts } };
-                    }
+
+                try {
+                    window.history.pushState({ xreaderView: 'reader', bookId }, '');
                 } catch (e) {}
 
                 document.getElementById('view-library').classList.add('hidden');
@@ -2145,7 +2249,6 @@
                 if (lang.startsWith('vi')) score += 100;
                 else if (lang.startsWith('en')) score += 20;
 
-                // Ưu tiên cực cao các giọng AI / Neural / Natural / Enhanced chất lượng như người thật
                 if (name.includes('natural') || name.includes('neural')) score += 80;
                 if (name.includes('hoaimy') || name.includes('namminh')) score += 65;
                 if (name.includes('premium') || name.includes('enhanced') || name.includes('nâng cao')) score += 60;
@@ -2529,7 +2632,6 @@
                 const detectedLang = this.detectLanguage(text, book?.language || 'vi-VN');
                 document.getElementById('tts-play-btn').textContent = 'Tạm dừng';
 
-                // Chế độ Giọng AI Cloud siêu chân thật
                 if (this.engine !== 'device' && this.apiKey) {
                     document.getElementById('tts-status-text').textContent = `Đang tạo giọng AI... (${this.currentIndex + 1}/${this.sentences.length})`;
                     try {
@@ -2560,7 +2662,6 @@
                     }
                 }
 
-                // Chế độ Giọng Thiết bị (ưu tiên Neural / Natural / Enhanced)
                 this.speakWithDeviceVoice(text, rawText, detectedLang);
             },
 
@@ -3292,7 +3393,11 @@
                         State.shelves = data.shelves;
                     }
                     if (data.settings && typeof data.settings === 'object') {
-                        State.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+                        State.settings = {
+                            ...DEFAULT_SETTINGS,
+                            ...data.settings,
+                            tts: { ...DEFAULT_SETTINGS.tts, ...(data.settings.tts || {}) }
+                        };
                     }
                     if (data.stats && typeof data.stats === 'object') {
                         State.stats = { ...DEFAULT_STATS, ...data.stats };
@@ -3304,6 +3409,7 @@
                     Storage.saveStats();
 
                     Settings.apply();
+                    TTS.syncFromSettings();
                     App.renderLibrary();
                     this.renderOpdsCatalog();
                     App.closeAllModals();
@@ -3963,7 +4069,6 @@
                     }, 120);
                 });
 
-                // Hỗ trợ nút Quay lại (Back) của điện thoại & trình duyệt
                 window.addEventListener('popstate', () => {
                     if (State.currentBookId) {
                         Reader.closeBook(true);
