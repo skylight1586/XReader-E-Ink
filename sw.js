@@ -5,7 +5,7 @@
  * - Tự động phát hiện phiên bản mới khi bạn cập nhật trên GitHub/Vercel
  */
 
-const CACHE_VERSION = 'xreader-eink-v1.2.1';
+const CACHE_VERSION = 'xreader-eink-v1.2.2';
 
 const CORE_ASSETS = [
     '/',

@@ -160,6 +160,30 @@
             overflow: hidden;
             position: relative;
             width: 100%;
+            padding-top: max(18px, env(safe-area-inset-top));
+            padding-bottom: 18px;
+        }
+
+        #reader-content {
+            height: 100%;
+            column-fill: auto;
+            column-gap: 48px;
+            transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1);
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            orphans: 2;
+            widows: 2;
+        }
+
+        #reader-content.no-anim {
+            transition: none !important;
+        }
+
+        #reader-content p {
+            margin-bottom: 0.9em;
+            text-indent: 1.25em;
+            orphans: 2;
+            widows: 2;
         }
 
         #reader-content {
@@ -201,11 +225,51 @@
 
         #reader-content .table-wrap {
             width: 100%;
-            overflow-x: auto;
-            margin: 1em 0;
-            break-inside: avoid;
+            margin: 0.9em 0;
             text-indent: 0;
             text-align: left;
+        }
+
+        #reader-content .callout-box {
+            border: 1.25px solid var(--text-primary);
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin: 0.9em 0;
+            background-color: var(--bg-surface);
+            text-indent: 0;
+        }
+
+        #reader-content .callout-box > :last-child {
+            margin-bottom: 0;
+        }
+
+        #reader-content table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.82em;
+            line-height: 1.4;
+            border: 1.5px solid var(--text-primary);
+            text-align: left;
+            text-indent: 0;
+            table-layout: auto;
+        }
+
+        #reader-content th,
+        #reader-content td {
+            border: 1px solid var(--border-color);
+            padding: 6px 8px;
+            vertical-align: top;
+            word-break: break-word;
+        }
+
+        #reader-content th {
+            background-color: var(--bg-surface);
+            font-weight: 700;
+            border-bottom: 1.5px solid var(--text-primary);
+        }
+
+        #reader-content tr {
+            break-inside: auto;
         }
 
         #reader-content table {
@@ -580,7 +644,7 @@
                 </div>
             </div>
 
-            <div id="reader-viewport" class="pt-5 pb-3 select-text">
+            <div id="reader-viewport" class="select-text">
                 <div id="reader-content"></div>
 
                 <div id="tap-zone-overlay" class="hidden absolute inset-0 z-20 pointer-events-none grid grid-cols-[28%_44%_28%] text-[11px] font-bold text-center">
@@ -658,7 +722,7 @@
                 </div>
             </div>
 
-            <footer class="px-3 py-2 border-t flex items-center justify-between gap-2 text-[11px] muted-text page-panel select-none z-20">
+            <footer class="px-3 pt-2 border-t flex items-center justify-between gap-2 text-[11px] muted-text page-panel select-none z-20" style="padding-bottom: max(10px, env(safe-area-inset-bottom));">
                 <button onclick="Reader.closeBook()" class="px-2.5 py-1 rounded-lg border border-current/35 text-current font-bold flex items-center gap-1 hover:bg-black/5 shrink-0" title="Quay lại Trang chủ">
                     <span>← Trang chủ</span>
                 </button>
@@ -1650,6 +1714,19 @@
                 const contentEl = document.getElementById('reader-content');
                 contentEl.innerHTML = html;
 
+                // Tự động chuyển các khung hộp bảng 1 ô (thường gặp trong file Word/DOCX) thành .callout-box để ngắt trang mượt không bị cắt chữ ở đáy
+                contentEl.querySelectorAll('table').forEach(tbl => {
+                    const rows = tbl.querySelectorAll('tr');
+                    const cells = tbl.querySelectorAll('td, th');
+                    if (rows.length === 1 && cells.length === 1) {
+                        const box = document.createElement('div');
+                        box.className = 'callout-box';
+                        box.innerHTML = cells[0].innerHTML;
+                        const wrapper = tbl.closest('.table-wrap') || tbl;
+                        wrapper.replaceWith(box);
+                    }
+                });
+
                 this.wrapSentencesForTTS(contentEl);
                 Notes.restoreHighlightsInChapter(contentEl, chapterIdx);
 
@@ -1703,8 +1780,14 @@
                 const oldPage = book.progress.pageIndex || 0;
                 const ratio = oldTotal > 1 ? oldPage / (oldTotal - 1) : 0;
 
+                const vpStyle = window.getComputedStyle(viewport);
+                const padTop = parseFloat(vpStyle.paddingTop) || 0;
+                const padBottom = parseFloat(vpStyle.paddingBottom) || 0;
+                const innerHeight = Math.max(200, Math.floor(viewport.clientHeight - padTop - padBottom));
+                content.style.height = innerHeight + 'px';
+
                 const paddingH = State.settings.margin * 2;
-                const colWidth = Math.max(200, viewport.clientWidth - paddingH);
+                const colWidth = Math.max(200, Math.floor(viewport.clientWidth - paddingH));
                 const gap = 48;
 
                 content.style.columnWidth = colWidth + 'px';
@@ -2832,6 +2915,15 @@
                 });
 
                 rootEl.querySelectorAll('table').forEach(tbl => {
+                    const rows = tbl.querySelectorAll('tr');
+                    const cells = tbl.querySelectorAll('td, th');
+                    if (rows.length === 1 && cells.length === 1) {
+                        const box = document.createElement('div');
+                        box.className = 'callout-box';
+                        box.innerHTML = cells[0].innerHTML;
+                        tbl.replaceWith(box);
+                        return;
+                    }
                     if (!tbl.parentElement || !tbl.parentElement.classList.contains('table-wrap')) {
                         const wrap = document.createElement('div');
                         wrap.className = 'table-wrap';
