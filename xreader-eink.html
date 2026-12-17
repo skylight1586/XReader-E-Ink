@@ -186,24 +186,6 @@
             widows: 2;
         }
 
-        #reader-content {
-            height: 100%;
-            column-fill: auto;
-            column-gap: 48px;
-            transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1);
-            word-wrap: break-word;
-            overflow-wrap: break-word;
-        }
-
-        #reader-content.no-anim {
-            transition: none !important;
-        }
-
-        #reader-content p {
-            margin-bottom: 0.9em;
-            text-indent: 1.25em;
-        }
-
         #reader-content h1, #reader-content h2, #reader-content h3 {
             font-weight: 700;
             margin-top: 0.4em;
@@ -270,34 +252,6 @@
 
         #reader-content tr {
             break-inside: auto;
-        }
-
-        #reader-content table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 0.82em;
-            line-height: 1.4;
-            border: 1.5px solid var(--text-primary);
-            text-align: left;
-            text-indent: 0;
-        }
-
-        #reader-content th,
-        #reader-content td {
-            border: 1px solid var(--border-color);
-            padding: 6px 8px;
-            vertical-align: top;
-            word-break: break-word;
-        }
-
-        #reader-content th {
-            background-color: var(--bg-surface);
-            font-weight: 700;
-            border-bottom: 1.5px solid var(--text-primary);
-        }
-
-        #reader-content tr {
-            break-inside: avoid;
         }
 
         #reader-content pre,
@@ -666,14 +620,12 @@
             </div>
 
             <div id="reader-viewport" class="select-text">
-            <div id="selection-toolbar" class="hidden absolute bottom-14 left-1/2 -translate-x-1/2 z-40 px-2 py-1.5 rounded-2xl border shadow-xl flex items-center gap-1 text-[11px] font-semibold bg-neutral-900 text-neutral-100 border-neutral-700 whitespace-nowrap max-w-[96%] overflow-x-auto">
-                <button onclick="Notes.applyAction('quote')" class="px-2.5 py-1 rounded-xl bg-amber-400/20 text-amber-200 hover:bg-amber-400/30">★ Lưu câu hay</button>
-                <button onclick="Notes.applyAction('highlight')" class="px-2 py-1 rounded-xl hover:bg-white/15">Đánh dấu</button>
-                <button onclick="Notes.applyAction('underline')" class="px-2 py-1 rounded-xl hover:bg-white/15">Gạch chân</button>
-                <button onclick="Notes.openNoteEditor()" class="px-2 py-1 rounded-xl hover:bg-white/15">Ghi chú</button>
-                <button onclick="Notes.lookupDictionary()" class="px-2 py-1 rounded-xl hover:bg-white/15">Tra từ</button>
-                <button onclick="Notes.hideToolbar()" class="px-1.5 py-1 rounded-xl text-neutral-400 hover:text-white">✕</button>
-            </div>
+                <div id="reader-content"></div>
+                <div id="tap-zone-overlay" class="hidden absolute inset-0 z-20 pointer-events-none grid grid-cols-3 text-center text-[11px] font-bold">
+                    <div class="bg-black/10 border-r border-dashed border-current/40 flex items-center justify-center p-2">◀ Trang trước</div>
+                    <div class="bg-black/5 flex items-center justify-center p-2">☰ Mở Menu</div>
+                    <div class="bg-black/10 border-l border-dashed border-current/40 flex items-center justify-center p-2">Trang sau ▶</div>
+                </div>
             </div>
 
             <div id="onscreen-controls" class="hidden px-4 py-1.5 border-t flex items-center justify-between gap-2 text-xs font-semibold surface-panel z-10">
@@ -685,12 +637,13 @@
                 <button onclick="Reader.nextChapter()" class="px-2.5 py-1 rounded-lg border border-current/30">Chương ⏭</button>
             </div>
 
-            <div id="selection-toolbar" class="hidden absolute bottom-12 left-1/2 -translate-x-1/2 z-40 px-2 py-1.5 rounded-2xl border shadow-xl flex items-center gap-1 text-xs font-semibold bg-neutral-900 text-neutral-100 border-neutral-700 whitespace-nowrap">
-                <button onclick="Notes.applyAction('highlight')" class="px-2.5 py-1 rounded-xl hover:bg-white/15">Đánh dấu</button>
-                <button onclick="Notes.applyAction('underline')" class="px-2.5 py-1 rounded-xl hover:bg-white/15">Gạch chân</button>
-                <button onclick="Notes.openNoteEditor()" class="px-2.5 py-1 rounded-xl hover:bg-white/15">Ghi chú</button>
-                <button onclick="Notes.lookupDictionary()" class="px-2.5 py-1 rounded-xl hover:bg-white/15">Tra từ</button>
-                <button onclick="Notes.hideToolbar()" class="px-2 py-1 rounded-xl text-neutral-400 hover:text-white">✕</button>
+            <div id="selection-toolbar" class="hidden absolute bottom-14 left-1/2 -translate-x-1/2 z-40 px-2 py-1.5 rounded-2xl border shadow-xl flex items-center gap-1 text-[11px] font-semibold bg-neutral-900 text-neutral-100 border-neutral-700 whitespace-nowrap max-w-[96%] overflow-x-auto">
+                <button onclick="Notes.applyAction('quote')" class="px-2.5 py-1 rounded-xl bg-amber-400/20 text-amber-200 hover:bg-amber-400/30">★ Lưu câu hay</button>
+                <button onclick="Notes.applyAction('highlight')" class="px-2 py-1 rounded-xl hover:bg-white/15">Đánh dấu</button>
+                <button onclick="Notes.applyAction('underline')" class="px-2 py-1 rounded-xl hover:bg-white/15">Gạch chân</button>
+                <button onclick="Notes.openNoteEditor()" class="px-2 py-1 rounded-xl hover:bg-white/15">Ghi chú</button>
+                <button onclick="Notes.lookupDictionary()" class="px-2 py-1 rounded-xl hover:bg-white/15">Tra từ</button>
+                <button onclick="Notes.hideToolbar()" class="px-1.5 py-1 rounded-xl text-neutral-400 hover:text-white">✕</button>
             </div>
 
             <div id="footnote-popup" class="hidden absolute bottom-10 left-3 right-3 z-40 p-3.5 rounded-2xl border-2 shadow-2xl page-panel space-y-1.5">
@@ -733,7 +686,7 @@
             <div id="reader-menu-bottom" class="hidden absolute bottom-0 left-0 right-0 z-30 px-4 pt-3 pb-4 border-t shadow-2xl surface-panel space-y-3">
                 <div class="flex items-center gap-3">
                     <button onclick="Reader.prevChapter()" class="text-xs font-bold px-2 py-1 rounded-lg border border-current/25" title="Chương trước">⏮</button>
-                    <input type="range" id="page-scrubber" min="0" max="0" value="0" class="flex-1 accent-neutral-800">
+                    <input type="range" id="page-scrubber" min="0" max="0" value="0" oninput="Reader.goToPage(Number(this.value), true)" class="flex-1 accent-neutral-800">
                     <button onclick="Reader.nextChapter()" class="text-xs font-bold px-2 py-1 rounded-lg border border-current/25" title="Chương sau">⏭</button>
                 </div>
                 <div class="grid grid-cols-4 gap-2 text-[11px] font-semibold">
@@ -1067,6 +1020,61 @@
                     <li>Nhấn biểu tượng <strong>Chia sẻ (Share)</strong> ở thanh công cụ phía dưới trình duyệt Safari.</li>
                     <li>Cuộn xuống và chọn <strong>Thêm vào MH chính (Add to Home Screen)</strong>.</li>
                     <li>Nhấn <strong>Thêm (Add)</strong> để dùng toàn màn hình và đọc sách ngoại tuyến!</li>
+                </ol>
+                <div class="flex justify-end pt-1">
+                    <button onclick="App.closeModal('modal-ios-install')" class="px-4 py-1.5 rounded-xl border border-current text-xs font-bold">Đã hiểu</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Quản lý & Tạo kệ sách mới -->
+        <div id="modal-new-shelf" class="modal-backdrop hidden absolute inset-0 z-[60] bg-black/50 flex items-center justify-center p-4">
+            <div class="w-full max-w-sm rounded-2xl border p-4 space-y-3 page-panel shadow-2xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-sm">Quản lý Kệ sách</h3>
+                    <button onclick="App.closeModal('modal-new-shelf')" class="text-xs font-bold px-2 py-0.5 rounded-lg border border-current/30">Đóng</button>
+                </div>
+                <div class="flex gap-2">
+                    <input type="text" id="new-shelf-input" placeholder="Tên kệ mới (VD: Kinh doanh, Yêu thích...)" class="flex-1 rounded-xl border px-3 py-1.5 text-xs surface-panel focus:outline-none" onkeydown="if(event.key==='Enter') App.createShelf()">
+                    <button onclick="App.createShelf()" class="px-3 py-1.5 rounded-xl border border-current text-xs font-bold whitespace-nowrap">+ Tạo</button>
+                </div>
+                <div id="custom-shelf-list" class="space-y-1.5 max-h-56 overflow-y-auto custom-scroll"></div>
+            </div>
+        </div>
+
+        <!-- Modal Xếp kệ & Phân loại thể loại cho từng cuốn sách -->
+        <div id="modal-book-meta" class="modal-backdrop hidden absolute inset-0 z-[60] bg-black/50 flex items-center justify-center p-4">
+            <div class="w-full max-w-sm rounded-2xl border p-4 space-y-3 page-panel shadow-2xl">
+                <div class="flex items-center justify-between gap-2">
+                    <h3 class="font-bold text-sm">Xếp kệ &amp; Thể loại</h3>
+                    <button onclick="App.closeModal('modal-book-meta')" class="text-xs font-bold px-2 py-0.5 rounded-lg border border-current/30">Đóng</button>
+                </div>
+                <p id="meta-book-title" class="text-xs font-serif font-bold line-clamp-2"></p>
+                <div class="space-y-2 text-xs">
+                    <div>
+                        <label class="font-semibold block mb-1">Kệ sách</label>
+                        <select id="meta-shelf-select" class="w-full rounded-xl border px-2.5 py-2 text-xs surface-panel focus:outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="font-semibold block mb-1">Thể loại có sẵn</label>
+                        <select id="meta-genre-select" class="w-full rounded-xl border px-2.5 py-2 text-xs surface-panel focus:outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="font-semibold block mb-1">Hoặc nhập thể loại mới</label>
+                        <input type="text" id="meta-genre-custom" placeholder="Để trống nếu dùng thể loại ở trên" class="w-full rounded-xl border px-2.5 py-1.5 text-xs surface-panel focus:outline-none">
+                    </div>
+                    <label class="flex items-center gap-2 pt-1 cursor-pointer">
+                        <input type="checkbox" id="meta-favorite-check" class="w-4 h-4 accent-neutral-800">
+                        <span class="font-semibold">Đánh dấu ★ Yêu thích</span>
+                    </label>
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button onclick="App.closeModal('modal-book-meta')" class="px-3 py-1.5 rounded-xl border border-current/30 text-xs font-semibold">Hủy</button>
+                    <button onclick="App.saveBookMeta()" class="px-4 py-1.5 rounded-xl border border-current text-xs font-bold">Lưu thay đổi</button>
+                </div>
+            </div>
+        </div>
+
         <!-- Modal Sổ tay: Câu hay đã lưu & Nhật ký Cảm nhận -->
         <div id="modal-journal" class="modal-backdrop hidden absolute inset-0 z-50 bg-black/40 flex items-end justify-center">
             <div class="w-full h-[85%] rounded-t-3xl border-t p-5 flex flex-col surface-panel">
@@ -1538,7 +1546,11 @@
         const State = {
             books: [],
             shelves: [...DEFAULT_SHELVES],
-            settings: { ...DEFAULT_SETTINGS, tts: { ...DEFAULT_SETTINGS.tts } },
+            settings: {
+                ...DEFAULT_SETTINGS,
+                drive: { ...DEFAULT_SETTINGS.drive },
+                tts: { ...DEFAULT_SETTINGS.tts }
+            },
             stats: { ...DEFAULT_STATS, weeklyMinutes: [...DEFAULT_STATS.weeklyMinutes] },
             currentBookId: null,
             libraryFilter: 'all',
@@ -1615,9 +1627,6 @@
                         drive: { ...DEFAULT_SETTINGS.drive },
                         tts: { ...DEFAULT_SETTINGS.tts }
                     };
-                }
-                } catch (e) {
-                    State.settings = { ...DEFAULT_SETTINGS, tts: { ...DEFAULT_SETTINGS.tts } };
                 }
 
                 try {
@@ -4059,6 +4068,7 @@
                         State.settings = {
                             ...DEFAULT_SETTINGS,
                             ...data.settings,
+                            drive: { ...DEFAULT_SETTINGS.drive, ...(data.settings.drive || {}) },
                             tts: { ...DEFAULT_SETTINGS.tts, ...(data.settings.tts || {}) }
                         };
                     }

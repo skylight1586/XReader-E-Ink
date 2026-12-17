@@ -5,7 +5,7 @@
  * - Tự động phát hiện phiên bản mới khi bạn cập nhật trên GitHub/Vercel
  */
 
-const CACHE_VERSION = 'xreader-eink-v1.3.0';
+const CACHE_VERSION = 'xreader-eink-v1.3.1';
 
 const CORE_ASSETS = [
     '/',
@@ -45,6 +45,13 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(req.url);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+
+    // Không lưu đệm các API động (Google Drive, AI TTS) để dữ liệu luôn mới nhất
+    const isDynamicApi = (url.hostname.includes('googleapis.com') && !url.hostname.startsWith('fonts.'))
+        || url.hostname.includes('api.openai.com')
+        || url.hostname.includes('api.elevenlabs.io')
+        || url.hostname.includes('api.fpt.ai');
+    if (isDynamicApi) return;
 
     if (req.mode === 'navigate' || url.origin === self.location.origin) {
         event.respondWith(
