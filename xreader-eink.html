@@ -537,7 +537,10 @@
                 <div class="space-y-2">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-[11px] font-bold uppercase tracking-wider muted-text">Kệ sách</span>
-                        <button onclick="App.openModal('modal-new-shelf')" class="text-[11px] font-semibold underline hover:opacity-80">+ Tạo kệ mới</button>
+                        <div class="flex items-center gap-2.5">
+                            <button onclick="SmartOrganizer.organizeAll()" class="text-[11px] font-semibold hover:opacity-80" title="Tự động nhận diện thể loại & xếp kệ cho toàn bộ sách">✨ Tự phân loại</button>
+                            <button onclick="App.openModal('modal-new-shelf')" class="text-[11px] font-semibold underline hover:opacity-80">+ Tạo kệ mới</button>
+                        </div>
                     </div>
                     <div id="shelf-filter-bar" class="flex items-center gap-1.5 text-xs overflow-x-auto custom-scroll pb-1"></div>
                 </div>
@@ -1912,6 +1915,11 @@
                 const chFrac = (pageIdx + 1) / this.totalPages;
                 const totalPercent = Math.round(((book.progress.chapterIndex + chFrac) / book.chapters.length) * 100);
                 book.progress.percent = Math.min(100, Math.max(1, totalPercent));
+
+                // Tự động chuyển kệ sách theo tiến độ đọc thực tế
+                if (typeof SmartOrganizer !== 'undefined') {
+                    SmartOrganizer.autoUpdateShelfByProgress(book);
+                }
 
                 Storage.saveBooks();
                 this.updateFooterInfo();
@@ -3458,7 +3466,7 @@
                 const defaultGenre = type === 'manga'
                     ? 'Truyện tranh'
                     : (format === 'PDF' || format === 'DOCX' ? 'Tài liệu học tập' : 'Chưa phân loại');
-                return {
+                const book = {
                     id: 'book-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
                     title,
                     author,
@@ -3476,6 +3484,116 @@
                     review: { rating: 0, moods: [], content: '', updatedAt: '' },
                     chapters
                 };
+                if (typeof SmartOrganizer !== 'undefined') {
+                    const detectedGenre = SmartOrganizer.detectGenre(book);
+                    if (detectedGenre) book.genre = detectedGenre;
+                }
+                return book;
+            }
+        };
+
+        /**
+         * Bộ máy Tự động phân loại sách & Xếp kệ thông minh
+         * - Nhận diện thể loại qua từ khóa (Việt/Anh), định dạng và nội dung mở đầu
+         * - Tự chuyển kệ theo tiến độ đọc (Đang đọc / Đã đọc xong)
+         */
+        const SmartOrganizer = {
+            RULES: [
+                {
+                    genre: 'Truyện tranh',
+                    keywords: ['manga', 'comic', 'cbz', 'truyện tranh', 'truyen tranh', 'chap ', 'one piece', 'naruto', 'doraemon', 'conan', 'dragon ball', 'webtoon']
+                },
+                {
+                    genre: 'Kinh tế & Tư duy',
+                    keywords: ['kinh tế', 'kinh doanh', 'tài chính', 'đầu tư', 'chứng khoán', 'marketing', 'bán hàng', 'quản trị', 'lãnh đạo', 'khởi nghiệp', 'startup', 'tư duy', 'chiến lược', 'tiền bạc', 'wealth', 'finance', 'business', 'invest', 'management']
+                },
+                {
+                    genre: 'Kỹ năng & Công nghệ',
+                    keywords: ['kỹ năng', 'công nghệ', 'lập trình', 'code', 'python', 'javascript', 'ai ', 'trí tuệ nhân tạo', 'dữ liệu', 'hệ thống', 'phần mềm', 'phát triển bản thân', 'thói quen', 'hiệu suất', 'sáng tạo', 'hướng dẫn', 'e-ink', 'reader', 'software', 'guide', 'programming']
+                },
+                {
+                    genre: 'Ngoại ngữ',
+                    keywords: ['english', 'ielts', 'toeic', 'toefl', 'vocabulary', 'grammar', 'tiếng anh', 'tiếng nhật', 'tiếng trung', 'tiếng hàn', 'ngoại ngữ', 'từ vựng', 'ngữ pháp', 'chapter ', 'slow reading', 'sherlock']
+                },
+                {
+                    genre: 'Tài liệu học tập',
+                    keywords: ['giáo trình', 'bài giảng', 'đề cương', 'tài liệu', 'luận văn', 'báo cáo', 'nghiên cứu', 'chuyên đề', 'quy trình', 'sổ tay', 'hồ sơ', 'kế hoạch', 'tổng hợp', 'phiên bản', 'v2.', 'syllabus', 'report', 'manual', 'handbook']
+                },
+                {
+                    genre: 'Văn học',
+                    keywords: ['tiểu thuyết', 'truyện ngắn', 'thơ ', 'văn học', 'ký sự', 'hồi ký', 'truyện kiều', 'chí phèo', 'làng vũ đại', 'nam cao', 'nguyễn du', 'nguyễn nhật ánh', 'novel', 'story', 'poems', 'classic']
+                }
+            ],
+
+            detectGenre(book) {
+                if (!book) return 'Chưa phân loại';
+                if (book.type === 'manga' || book.format === 'CBZ') return 'Truyện tranh';
+
+                const sampleContent = (book.chapters && book.chapters[0]?.content)
+                    ? book.chapters[0].content.replace(/<[^>]+>/g, ' ').slice(0, 600)
+                    : '';
+                const haystack = `${book.title || ''} ${book.author || ''} ${sampleContent}`.toLowerCase().normalize('NFC');
+
+                let bestGenre = null;
+                let bestScore = 0;
+
+                this.RULES.forEach(rule => {
+                    let score = 0;
+                    rule.keywords.forEach(kw => {
+                        if (haystack.includes(kw)) {
+                            const inTitle = (book.title || '').toLowerCase().includes(kw);
+                            score += inTitle ? 3 : 1;
+                        }
+                    });
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestGenre = rule.genre;
+                    }
+                });
+
+                if (bestGenre) return bestGenre;
+                if (book.language === 'en-US') return 'Ngoại ngữ';
+                if (book.format === 'PDF' || book.format === 'DOCX') return 'Tài liệu học tập';
+                return 'Chưa phân loại';
+            },
+
+            autoUpdateShelfByProgress(book) {
+                if (!book || !book.progress) return false;
+                const pct = Number(book.progress.percent) || 0;
+                const prevShelf = book.shelf;
+
+                if (pct >= 100 && book.shelf !== 'Đã đọc xong') {
+                    book.shelf = 'Đã đọc xong';
+                } else if (pct > 0 && pct < 100 && book.shelf === 'Đọc sau') {
+                    book.shelf = 'Đang đọc';
+                }
+                return book.shelf !== prevShelf;
+            },
+
+            organizeAll() {
+                let updatedGenres = 0;
+                let updatedShelves = 0;
+
+                State.books.forEach(book => {
+                    const detected = this.detectGenre(book);
+                    if (detected && (!book.genre || book.genre === 'Chưa phân loại') && detected !== book.genre) {
+                        book.genre = detected;
+                        updatedGenres++;
+                    }
+                    if (this.autoUpdateShelfByProgress(book)) {
+                        updatedShelves++;
+                    }
+                });
+
+                Storage.saveBooks();
+                App.renderLibrary();
+
+                const total = updatedGenres + updatedShelves;
+                if (total > 0) {
+                    App.showToast(`✨ Đã tự phân loại ${updatedGenres} thể loại & xếp lại ${updatedShelves} kệ sách!`);
+                } else {
+                    App.showToast('✨ Toàn bộ sách trên kệ đã được phân loại gọn gàng rồi!');
+                }
             }
         };
 
