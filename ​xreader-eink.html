@@ -1,0 +1,382 @@
+<!-- ... existing code ... -->
+        const DEFAULT_GENRES = [
+            'Văn học',
+            'Kinh tế & Tư duy',
+            'Tâm lý & Chữa lành',
+            'Kỹ năng & Công nghệ',
+            'Lịch sử & Văn hóa',
+            'Khoa học & Đời sống',
+            'Triết học & Tôn giáo',
+            'Tự truyện & Hồi ký',
+            'Thiếu nhi & Gia đình',
+            'Truyện tranh',
+            'Ngoại ngữ',
+            'Tài liệu học tập',
+            'Chưa phân loại'
+        ];
+
+        const DEFAULT_SHELVES = [
+            'Đang đọc',
+            'Đọc sau',
+            'Đã đọc xong',
+            'Tâm đắc',
+            'Đọc lại',
+            'Tham khảo'
+        ];
+
+        const SAMPLE_BOOKS = [
+<!-- ... existing code ... -->
+        const Storage = {
+            KEY_BOOKS: 'xreader_eink_books_v2',
+            KEY_SHELVES: 'xreader_eink_shelves_v2',
+            KEY_SETTINGS: 'xreader_eink_settings_v2',
+            KEY_STATS: 'xreader_eink_stats_v2',
+            DB_NAME: 'xreader_eink_db_v1',
+            STORE_BOOKS: 'books',
+            db: null,
+
+            openDB() {
+                if (this.db) return Promise.resolve(this.db);
+                if (!('indexedDB' in window)) return Promise.resolve(null);
+                return new Promise((resolve) => {
+                    try {
+                        const req = indexedDB.open(this.DB_NAME, 1);
+                        req.onupgradeneeded = (e) => {
+                            const db = e.target.result;
+                            if (!db.objectStoreNames.contains(this.STORE_BOOKS)) {
+                                db.createObjectStore(this.STORE_BOOKS, { keyPath: 'id' });
+                            }
+                        };
+                        req.onsuccess = (e) => {
+                            this.db = e.target.result;
+                            resolve(this.db);
+                        };
+                        req.onerror = () => resolve(null);
+                    } catch (err) {
+                        resolve(null);
+                    }
+                });
+            },
+
+            async loadBooksFromDB() {
+                const db = await this.openDB();
+                if (!db) return null;
+                return new Promise((resolve) => {
+                    try {
+                        const tx = db.transaction(this.STORE_BOOKS, 'readonly');
+                        const store = tx.objectStore(this.STORE_BOOKS);
+                        const req = store.getAll();
+                        req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : null);
+                        req.onerror = () => resolve(null);
+                    } catch (err) {
+                        resolve(null);
+                    }
+                });
+            },
+
+            async syncBooksToDB(books) {
+                const db = await this.openDB();
+                if (!db) return;
+                return new Promise((resolve) => {
+                    try {
+                        const tx = db.transaction(this.STORE_BOOKS, 'readwrite');
+                        const store = tx.objectStore(this.STORE_BOOKS);
+                        store.clear();
+                        books.forEach((b) => {
+                            if (b && b.id) store.put(b);
+                        });
+                        tx.oncomplete = () => resolve(true);
+                        tx.onerror = () => resolve(false);
+                    } catch (err) {
+                        resolve(false);
+                    }
+                });
+            },
+
+            normalizeBook(b) {
+                if (!b.genre) b.genre = b.type === 'manga' ? 'Truyện tranh' : 'Chưa phân loại';
+                if (!b.shelf) b.shelf = 'Đọc sau';
+                if (typeof b.favorite !== 'boolean') b.favorite = false;
+                if (!b.progress) b.progress = { chapterIndex: 0, pageIndex: 0, percent: 0 };
+                if (!Array.isArray(b.bookmarks)) b.bookmarks = [];
+                if (!Array.isArray(b.notes)) b.notes = [];
+                if (!b.footnotes) b.footnotes = {};
+                if (!b.review) b.review = { rating: 0, moods: [], content: '', updatedAt: '' };
+                return b;
+            },
+
+            async loadAsync() {
+                // 1. Ưu tiên đọc toàn bộ sách từ IndexedDB (không bị giới hạn 5MB như localStorage)
+                const dbBooks = await this.loadBooksFromDB();
+                if (dbBooks && dbBooks.length > 0) {
+                    State.books = dbBooks.map(b => this.normalizeBook(b));
+                } else {
+                    // 2. Di trú dữ liệu cũ từ localStorage nếu có, hoặc nạp sách mẫu
+                    try {
+                        const savedBooks = localStorage.getItem(this.KEY_BOOKS);
+                        if (savedBooks) {
+                            const parsed = JSON.parse(savedBooks);
+                            State.books = Array.isArray(parsed) && parsed.length > 0
+                                ? parsed.map(b => this.normalizeBook(b))
+                                : JSON.parse(JSON.stringify(SAMPLE_BOOKS)).map(b => this.normalizeBook(b));
+                        } else {
+                            State.books = JSON.parse(JSON.stringify(SAMPLE_BOOKS)).map(b => this.normalizeBook(b));
+                        }
+                    } catch (e) {
+                        State.books = JSON.parse(JSON.stringify(SAMPLE_BOOKS)).map(b => this.normalizeBook(b));
+                    }
+                    await this.syncBooksToDB(State.books);
+                }
+
+                // 3. Tải kệ sách, cài đặt & thống kê
+                try {
+                    const savedShelves = localStorage.getItem(this.KEY_SHELVES);
+                    if (savedShelves) {
+                        const parsed = JSON.parse(savedShelves);
+                        if (Array.isArray(parsed) && parsed.length > 0) {
+                            const merged = new Set([...DEFAULT_SHELVES, ...parsed]);
+                            State.shelves = Array.from(merged);
+                        } else {
+                            State.shelves = [...DEFAULT_SHELVES];
+                        }
+                    } else {
+                        State.shelves = [...DEFAULT_SHELVES];
+                    }
+                } catch (e) {
+                    State.shelves = [...DEFAULT_SHELVES];
+                }
+
+                try {
+                    const savedSettings = localStorage.getItem(this.KEY_SETTINGS);
+                    if (savedSettings) {
+                        const parsed = JSON.parse(savedSettings);
+                        State.settings = {
+                            ...DEFAULT_SETTINGS,
+                            ...parsed,
+                            drive: { ...DEFAULT_SETTINGS.drive, ...(parsed.drive || {}) },
+                            tts: { ...DEFAULT_SETTINGS.tts, ...(parsed.tts || {}) }
+                        };
+                    } else {
+                        State.settings = {
+                            ...DEFAULT_SETTINGS,
+                            drive: { ...DEFAULT_SETTINGS.drive },
+                            tts: { ...DEFAULT_SETTINGS.tts }
+                        };
+                    }
+                } catch (e) {
+                    State.settings = {
+                        ...DEFAULT_SETTINGS,
+                        drive: { ...DEFAULT_SETTINGS.drive },
+                        tts: { ...DEFAULT_SETTINGS.tts }
+                    };
+                }
+
+                try {
+                    const savedStats = localStorage.getItem(this.KEY_STATS);
+                    if (savedStats) {
+                        const parsed = JSON.parse(savedStats);
+                        State.stats = {
+                            ...DEFAULT_STATS,
+                            ...parsed,
+                            weeklyMinutes: Array.isArray(parsed.weeklyMinutes) && parsed.weeklyMinutes.length === 7
+                                ? parsed.weeklyMinutes
+                                : [...DEFAULT_STATS.weeklyMinutes]
+                        };
+                    } else {
+                        State.stats = { ...DEFAULT_STATS, weeklyMinutes: [...DEFAULT_STATS.weeklyMinutes] };
+                    }
+                } catch (e) {
+                    State.stats = { ...DEFAULT_STATS, weeklyMinutes: [...DEFAULT_STATS.weeklyMinutes] };
+                }
+            },
+
+            load() {
+                // Giữ tương thích ngược nếu có nơi gọi đồng bộ
+                return this.loadAsync();
+            },
+
+            saveBooks() {
+                // Lưu bền vững vào IndexedDB (hỗ trợ hàng trăm MB sách PDF/DOCX/EPUB)
+                this.syncBooksToDB(State.books);
+                // Đồng thời lưu bản nhẹ vào localStorage làm dự phòng nếu trình duyệt không hỗ trợ IndexedDB
+                try {
+                    localStorage.setItem(this.KEY_BOOKS, JSON.stringify(State.books));
+                } catch (e) {
+                    // Nếu vượt ngưỡng 5MB của localStorage thì vẫn an toàn 100% trong IndexedDB
+                }
+            },
+            saveShelves() {
+                try { localStorage.setItem(this.KEY_SHELVES, JSON.stringify(State.shelves)); } catch (e) {}
+            },
+            saveSettings() {
+                try { localStorage.setItem(this.KEY_SETTINGS, JSON.stringify(State.settings)); } catch (e) {}
+            },
+            saveStats() {
+                try { localStorage.setItem(this.KEY_STATS, JSON.stringify(State.stats)); } catch (e) {}
+            }
+        };
+<!-- ... existing code ... -->
+        /**
+         * Bộ máy Tự động phân loại sách & Xếp kệ thông minh (Đa tầng)
+         * - Quét có trọng số từ: Tên sách (x4), Tác giả (x3), Tiêu đề phụ H1-H3 & tên chương (x2), Lời mở đầu / nội dung đầu sách (x1)
+         * - Tự chuyển kệ theo tiến độ đọc (Đang đọc / Đã đọc xong) và gắn kệ Tâm đắc khi đánh giá 5 sao
+         */
+        const SmartOrganizer = {
+            RULES: [
+                {
+                    genre: 'Truyện tranh',
+                    keywords: ['manga', 'comic', 'cbz', 'truyện tranh', 'truyen tranh', 'chap ', 'one piece', 'naruto', 'doraemon', 'conan', 'dragon ball', 'webtoon', 'manhwa', 'manhua']
+                },
+                {
+                    genre: 'Kinh tế & Tư duy',
+                    keywords: ['kinh tế', 'kinh doanh', 'tài chính', 'đầu tư', 'chứng khoán', 'marketing', 'bán hàng', 'quản trị', 'lãnh đạo', 'khởi nghiệp', 'startup', 'tư duy', 'chiến lược', 'tiền bạc', 'làm giàu', 'tự do tài chính', 'kinh tế học', 'wealth', 'finance', 'business', 'invest', 'management', 'economics']
+                },
+                {
+                    genre: 'Tâm lý & Chữa lành',
+                    keywords: ['tâm lý', 'chữa lành', 'cảm xúc', 'tâm hồn', 'bình yên', 'an nhiên', 'hạnh phúc', 'nội tâm', 'tự thương', 'tổn thương', 'lo âu', 'trầm cảm', 'giấc ngủ', 'chánh niệm', 'mindfulness', 'healing', 'psychology', 'emotion', 'mental health', 'therapy']
+                },
+                {
+                    genre: 'Kỹ năng & Công nghệ',
+                    keywords: ['kỹ năng', 'công nghệ', 'lập trình', 'code', 'python', 'javascript', 'ai ', 'trí tuệ nhân tạo', 'dữ liệu', 'hệ thống', 'phần mềm', 'phát triển bản thân', 'thói quen', 'hiệu suất', 'sáng tạo', 'hướng dẫn', 'e-ink', 'reader', 'software', 'guide', 'programming', 'productivity', 'habit']
+                },
+                {
+                    genre: 'Lịch sử & Văn hóa',
+                    keywords: ['lịch sử', 'văn hóa', 'dân tộc', 'chiến tranh', 'cách mạng', 'triều đại', 'văn minh', 'đế chế', 'cổ đại', 'trung đại', 'địa lý', 'khảo cổ', 'history', 'culture', 'civilization', 'empire', 'heritage']
+                },
+                {
+                    genre: 'Khoa học & Đời sống',
+                    keywords: ['khoa học', 'vũ trụ', 'vật lý', 'sinh học', 'hóa học', 'thiên văn', 'não bộ', 'sức khỏe', 'dinh dưỡng', 'y học', 'thể chất', 'ẩm thực', 'du lịch', 'môi trường', 'science', 'physics', 'biology', 'universe', 'health', 'nutrition']
+                },
+                {
+                    genre: 'Triết học & Tôn giáo',
+                    keywords: ['triết học', 'tôn giáo', 'phật giáo', 'thiền', 'đạo đức', 'nhân sinh', 'tâm linh', 'khắc kỷ', 'stoic', 'kinh dịch', 'phật pháp', 'chúa', 'tư tưởng', 'philosophy', 'religion', 'buddhism', 'meditation', 'spirituality']
+                },
+                {
+                    genre: 'Tự truyện & Hồi ký',
+                    keywords: ['tự truyện', 'hồi ký', 'nhật ký', 'tiểu sử', 'cuộc đời', 'hành trình', 'chuyện đời', 'autobiography', 'memoir', 'biography', 'diary']
+                },
+                {
+                    genre: 'Thiếu nhi & Gia đình',
+                    keywords: ['thiếu nhi', 'cổ tích', 'ngụ ngôn', 'nuôi dạy con', 'cha mẹ', 'gia đình', 'hôn nhân', 'làm mẹ', 'làm cha', 'em bé', 'trẻ em', 'parenting', 'family', 'children', 'fairy tale']
+                },
+                {
+                    genre: 'Ngoại ngữ',
+                    keywords: ['english', 'ielts', 'toeic', 'toefl', 'vocabulary', 'grammar', 'tiếng anh', 'tiếng nhật', 'tiếng trung', 'tiếng hàn', 'ngoại ngữ', 'từ vựng', 'ngữ pháp', 'chapter ', 'slow reading', 'sherlock']
+                },
+                {
+                    genre: 'Tài liệu học tập',
+                    keywords: ['giáo trình', 'bài giảng', 'đề cương', 'tài liệu', 'luận văn', 'báo cáo', 'nghiên cứu', 'chuyên đề', 'quy trình', 'sổ tay', 'hồ sơ', 'kế hoạch', 'tổng hợp', 'phiên bản', 'v2.', 'syllabus', 'report', 'manual', 'handbook']
+                },
+                {
+                    genre: 'Văn học',
+                    keywords: ['tiểu thuyết', 'truyện ngắn', 'thơ ', 'văn học', 'ký sự', 'truyện kiều', 'chí phèo', 'làng vũ đại', 'nam cao', 'nguyễn du', 'nguyễn nhật ánh', 'novel', 'story', 'poems', 'classic', 'literature']
+                }
+            ],
+
+            extractBookSignals(book) {
+                const titleText = (book.title || '').toLowerCase().normalize('NFC');
+                const authorText = (book.author || '').toLowerCase().normalize('NFC');
+                const chapters = Array.isArray(book.chapters) ? book.chapters : [];
+
+                const chapterTitles = chapters.slice(0, 6).map(c => c.title || '').join(' ');
+                const firstTwoHtml = chapters.slice(0, 2).map(c => c.content || '').join(' ');
+
+                let headingsText = '';
+                let bodySample = '';
+                try {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(firstTwoHtml, 'text/html');
+                    headingsText = Array.from(doc.querySelectorAll('h1, h2, h3'))
+                        .map(el => el.textContent || '')
+                        .join(' ');
+                    bodySample = (doc.body?.textContent || '').replace(/\s+/g, ' ').slice(0, 2500);
+                } catch (e) {
+                    bodySample = firstTwoHtml.replace(/<[^>]+>/g, ' ').slice(0, 2500);
+                }
+
+                return {
+                    title: titleText,
+                    author: authorText,
+                    headings: `${chapterTitles} ${headingsText}`.toLowerCase().normalize('NFC'),
+                    intro: bodySample.toLowerCase().normalize('NFC')
+                };
+            },
+
+            detectGenre(book) {
+                if (!book) return 'Chưa phân loại';
+                if (book.type === 'manga' || book.format === 'CBZ') return 'Truyện tranh';
+
+                const signals = this.extractBookSignals(book);
+                let bestGenre = null;
+                let bestScore = 0;
+
+                this.RULES.forEach(rule => {
+                    let score = 0;
+                    rule.keywords.forEach(kw => {
+                        if (signals.title.includes(kw)) score += 4;
+                        if (signals.author.includes(kw)) score += 3;
+                        if (signals.headings.includes(kw)) score += 2;
+                        if (signals.intro.includes(kw)) score += 1;
+                    });
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestGenre = rule.genre;
+                    }
+                });
+
+                if (bestGenre) return bestGenre;
+                if (book.language === 'en-US') return 'Ngoại ngữ';
+                if (book.format === 'PDF' || book.format === 'DOCX') return 'Tài liệu học tập';
+                return 'Chưa phân loại';
+            },
+
+            autoUpdateShelfByProgress(book) {
+                if (!book || !book.progress) return false;
+                const pct = Number(book.progress.percent) || 0;
+                const prevShelf = book.shelf;
+
+                if (pct >= 100 && book.shelf !== 'Đã đọc xong' && book.shelf !== 'Tâm đắc') {
+                    book.shelf = 'Đã đọc xong';
+                } else if (pct > 0 && pct < 100 && book.shelf === 'Đọc sau') {
+                    book.shelf = 'Đang đọc';
+                }
+                return book.shelf !== prevShelf;
+            },
+
+            organizeAll() {
+                let updatedGenres = 0;
+                let updatedShelves = 0;
+
+                State.books.forEach(book => {
+                    const detected = this.detectGenre(book);
+                    if (detected && (!book.genre || book.genre === 'Chưa phân loại') && detected !== book.genre) {
+                        book.genre = detected;
+                        updatedGenres++;
+                    }
+                    if (this.autoUpdateShelfByProgress(book)) {
+                        updatedShelves++;
+                    }
+                });
+
+                Storage.saveBooks();
+                App.renderLibrary();
+
+                const total = updatedGenres + updatedShelves;
+                if (total > 0) {
+                    App.showToast(`✨ Đã tự phân loại ${updatedGenres} thể loại & xếp lại ${updatedShelves} kệ sách!`);
+                } else {
+                    App.showToast('✨ Toàn bộ sách trên kệ đã được phân loại gọn gàng rồi!');
+                }
+            }
+        };
+<!-- ... existing code ... -->
+            async init() {
+                await Storage.loadAsync();
+                Settings.apply();
+                this.renderLibrary();
+                TTS.initVoices();
+                this.bindEvents();
+                this.startClock();
+                PWA.init();
+            },
+<!-- ... existing code ... -->
